@@ -1,0 +1,227 @@
+package com.wawu.common.httpHandler;
+
+
+import com.alibaba.fastjson2.JSON;
+import com.alibaba.fastjson2.JSONObject;
+import com.wawu.common.IOC.ApplicationContext;
+import com.wawu.common.annotation.controller.Mapping.*;
+import com.wawu.common.annotation.controller.parameter.RequestBody;
+import com.wawu.common.annotation.controller.parameter.RequestParam;
+import com.wawu.common.enumeration.RequestMethodEnum;
+import com.wawu.common.property.TomcatProperty;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+import org.apache.commons.beanutils.ConvertUtils;
+
+import java.io.IOException;
+import java.lang.reflect.Method;
+import java.lang.reflect.Parameter;
+import java.util.HashMap;
+import java.util.Map;
+
+/**
+ * 使用切面编程处理原生的Servlet
+ * 功能：
+ *  1. 路由注册以及控制层实例的映射
+ *  2. 分配实际的请求相应，并以json格式放回
+ *
+ * 包含注解（控制层相关注解的简化）：
+ *  1. @RestController,@RequestMapping,@请求方式Mapping
+ *  2. 请求方法接受方法相关注解：@RequestBody，@RequestParam
+ */
+public class AopRequestHandler {
+
+    private static final Map<String, Method> routes = new HashMap<>();//请求的路由映射
+    private static final Map<String, Object> restControllers = new HashMap<>(); // 路由对应控制器实例(来自IOC容器中的bean对象)
+
+    //TODO：待优化： 1.如果需要简化代码：①请求路径以及方法可以放在@RequestMapping，但是这里还需要完成注解（类似`@AliasFor(annotation = Component.class)`用来处理别名）；②简单的办法可以定义一个集合来枚举
+    //             2.支持多路径、多请求方式，这里默认只有一个路径
+    //             3.当@请求方式Mapping为空时，特判
+    /**
+     * 初始化路由
+     *  - 注册路由
+     *  - 注册请求控制对应的实例
+     * @param context:IOC容器
+     */
+    public static void initializeRoutes(ApplicationContext context) {
+        //获取所有被@RestController修饰的类及其方法
+        for (Class<?> restcontrollerClass : context.getRestControllerClazzes()) {
+            Object restController = context.getBean(restcontrollerClass);
+            String basePath = "";
+                //类上的是父路径
+            if (restcontrollerClass.isAnnotationPresent(RequestMapping.class)) {
+                basePath = restcontrollerClass.getAnnotation(RequestMapping.class).value()[0];
+            }
+                //类方法上还有子路径
+            //合成完成的路由同时进行注册
+            for (Method method : restcontrollerClass.getDeclaredMethods()) {
+                String methodPath = ""; // 方法的路径，默认空
+                if (method.isAnnotationPresent(GetMapping.class)) {
+                    methodPath = method.getAnnotation(GetMapping.class).value()[0];
+                    registerRoute(basePath, methodPath, RequestMethodEnum.GET, method, restController);
+                } else if (method.isAnnotationPresent(PostMapping.class)) {
+                    methodPath = method.getAnnotation(PostMapping.class).value()[0];
+                    registerRoute(basePath, methodPath, RequestMethodEnum.POST, method, restController);
+                } else if (method.isAnnotationPresent(PutMapping.class)) {
+                    methodPath = method.getAnnotation(PutMapping.class).value()[0];
+                    registerRoute(basePath, methodPath, RequestMethodEnum.PUT, method, restController);
+                } else if (method.isAnnotationPresent(DeleteMapping.class)) {
+                    methodPath = method.getAnnotation(DeleteMapping.class).value()[0];
+                    registerRoute(basePath, methodPath, RequestMethodEnum.DELETE, method, restController);
+                }
+            }
+        }
+        System.out.println("基础请求路由："+routes);
+        System.out.println("请求控制层："+restControllers);
+        System.out.println("注意：默认是去掉Tomcat对应的上下文"+TomcatProperty.CONTEXT_PATH);
+    }
+
+    /**
+     * 注册请求路径和方法映射
+     * @param basePath：类上的父路径
+     * @param methodPath：子类上的子路径
+     * @param methodEnum：请求方式
+     * @param method：放射中的方法
+     * @param controller：后续将要进行调用的实体类
+     */
+    private static void registerRoute(String basePath, String methodPath, RequestMethodEnum methodEnum, Method method, Object controller) {
+        String fullPath = (basePath + methodPath).replaceAll("/+", "/");
+        routes.put(methodEnum.name() + fullPath, method);
+        restControllers.put(methodEnum.name() + fullPath, controller); // 记录控制器实例
+    }
+
+    /**
+     * 处理请求(Servlet那边的)
+     * @param request
+     * @param response
+     * @throws IOException
+     */
+    public static void handleRequest(HttpServletRequest request, HttpServletResponse response) throws IOException {
+        String httpMethod = request.getMethod();//请求方式
+        String relativePath = request.getRequestURI().substring(TomcatProperty.CONTEXT_PATH.length());//处理成类对应的请求路径
+            //这里是存在上下文环境的，就是tomcat中会进行单独配置，所以最好就是把这个放在配置文件中
+                //获取对应的处理类的路径
+                    // 处理上下文路径为空的情况
+                    //这时候访问：http://localhost:8083/api，上下文环境变为了"/api"
+                    //如果在tomcat中配置了上下文是正常的
+        String routeKey = httpMethod + relativePath;
+
+        Method handlerMethod = routes.get(routeKey);
+        Object restController = restControllers.get(routeKey);
+
+        System.out.println("Requested Method and Path: " + httpMethod + " " + relativePath);
+        System.out.println("处理方法：" + handlerMethod+"|"+"控制层对应的实例："+restController);
+
+
+        //响应设置（在这里设置的话更好点，不用在多出设置）
+
+        //1.json响应设置
+        response.setContentType("application/json");
+        response.setCharacterEncoding("UTF-8");
+
+        //2.跨域问题设置:
+            // 设置允许跨域的域名，*表示允许所有域名访问
+        response.setHeader("Access-Control-Allow-Origin", "*");
+            // 设置允许跨域的方法
+        response.setHeader("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS");
+            // 设置允许跨域的请求头
+        response.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization");
+            // 是否允许携带凭证 (如 cookies)
+        response.setHeader("Access-Control-Allow-Credentials", "true");
+
+
+
+        //都不空才能处理请求
+        if (handlerMethod != null && restController != null) {
+            try {
+                handlerMethod.setAccessible(true);//破坏访问属性
+                Object[] args = resolveMethodParameters(handlerMethod, request);//处理请求获取控制层请求对应方法的参数
+                System.out.println("转换后的参数："+args);
+                Object result = handlerMethod.invoke(restController, args);//执行方法
+
+                // JSON 响应处理
+                String jsonResponse = JSONObject.toJSONString(result);
+                response.getWriter().write(jsonResponse);
+            } catch (Exception e) {
+                e.printStackTrace();
+                response.sendError(HttpServletResponse.SC_INTERNAL_SERVER_ERROR, "Error processing request");
+            }
+        } else {
+            response.sendError(HttpServletResponse.SC_NOT_FOUND, "Route not found");
+        }
+    }
+
+
+    /**
+     * 辅助方法：解析方请求的各种参数(主要为的是解析请求体参数和请求体内容)
+     * 场景：处理请求获取控制层请求对应方法的参数
+     * 规则：
+     *  1. **`@RequestBody`**：用于接受 JSON 请求体，将其转换为方法参数对象。
+     *  2. **`@RequestParam`**：用于从请求参数（URL 查询参数或表单参数）中获取特定的值并注入到方法参数中。
+     *  3. **默认参数映射**：若没有指定注解，则按参数名匹配请求参数，类似 `@RequestParam` 的功能。
+     * @param method：请求对应的处理方法
+     * @param request：请求
+     * @return
+     * @throws IOException
+     */
+    private static Object[] resolveMethodParameters(Method method, HttpServletRequest request) throws IOException {
+        Parameter[] parameters = method.getParameters();
+        Object[] args = new Object[parameters.length];
+
+        String requestBody = null;
+        if ("POST".equalsIgnoreCase(request.getMethod()) || "PUT".equalsIgnoreCase(request.getMethod())) {
+            requestBody = request.getReader().lines().reduce("", String::concat);
+        }
+
+        for (int i = 0; i < parameters.length; i++) {
+            Parameter parameter = parameters[i];
+            if (parameter.isAnnotationPresent(RequestBody.class)) {
+                //TODO 探究：类型的转换这么整？
+                args[i] = JSON.parseObject(requestBody, parameter.getType());
+//                args[i]=convertToType(requestBody,parameter.getType());   //这个有问题
+            } else if (parameter.isAnnotationPresent(RequestParam.class)) {
+                //TODO 待优化：当注解的value为空时，默认以参数名为主
+                String paramName = parameter.getAnnotation(RequestParam.class).value();
+                String paramValue = request.getParameter(paramName);
+                args[i] = convertToType(paramValue, parameter.getType());
+            } else {
+                String paramValue = request.getParameter(parameter.getName());
+                args[i] = convertToType(paramValue, parameter.getType());
+            }
+        }
+        return args;
+    }
+
+
+    //TODO 待优化：思考下，如果为长整型怎么办
+    //  待看
+    /**
+     * 辅助方法：类型转换
+     * @param value
+     * @param type
+     * @return
+     */
+    private static Object convertToType(String value, Class<?> type) {
+        //之前有问题，这里如果是long或者是自定义类型咋办？
+//        if (value == null) return null;
+//        if (type == Integer.class || type == int.class) {
+//            return Integer.parseInt(value);
+//        } else if (type == Double.class || type == double.class) {
+//            return Double.parseDouble(value);
+//        }
+//        return value;
+        if (value == null) return null;
+
+        try {
+            // 使用 ConvertUtils 转换基本类型和常见类型
+            return ConvertUtils.convert(value, type);
+        } catch (Exception e) {
+            System.out.println("Type conversion error for value: " + value + ", target type: " + type.getName());
+            e.printStackTrace();
+        }
+
+        return value;
+    }
+
+
+}

@@ -1,0 +1,141 @@
+package com.wawu.server.controller;
+
+import com.alibaba.fastjson2.JSON;
+import com.alibaba.fastjson2.JSONObject;
+import com.wawu.common.annotation.IOC.Autowired;
+import com.wawu.common.annotation.IOC.component.RestController;
+import com.wawu.common.annotation.controller.Mapping.GetMapping;
+import com.wawu.common.annotation.controller.Mapping.RequestMapping;
+import com.wawu.common.annotation.controller.parameter.RequestParam;
+import com.wawu.common.result.Result;
+import com.wawu.pojo.vo.GoodVO;
+import com.wawu.server.service.MallService;
+
+import java.lang.reflect.InvocationTargetException;
+import java.sql.SQLException;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+@RestController
+@RequestMapping("/api/mall")
+public class MallController {
+    @Autowired
+    MallService mallService;
+
+
+
+    @GetMapping("/getGoodsByType")
+    public Result<List<GoodVO>> getGoodsByType(@RequestParam("typeId") Long typeId) throws SQLException, InvocationTargetException, IllegalAccessException {
+        return Result.success(mallService.getGoodVOsByTypeId(typeId));
+    }
+
+//    @GetMapping("/getGoodsByType")
+    public Object mookgetGoodsByType() {
+
+
+        // 创建商品数据
+        String goodsJson = "{\n" +
+                "  \"code\": 0,\n" +
+                "  \"data\": [\n" +
+                "    {\n" +
+                "      \"id\": \"13\",\n" +
+                "      \"img\": \"https://th.bing.com/th/id/OIP.F0yTEUOfgjk9R7eeTrzXBQAAAA?w=201&h=201&c=7&r=0&o=5&dpr=1.6&pid=1.7\",\n" +
+                "      \"name\": \"衣服3\",\n" +
+                "      \"price\": 0,\n" +
+                "      \"typeId\": \"2\"\n" +
+                "    },\n" +
+                "    {\n" +
+                "      \"id\": \"12\",\n" +
+                "      \"img\": \"https://th.bing.com/th/id/OIP.F0yTEUOfgjk9R7eeTrzXBQAAAA?w=201&h=201&c=7&r=0&o=5&dpr=1.6&pid=1.7\",\n" +
+                "      \"name\": \"衣服2\",\n" +
+                "      \"price\": 0,\n" +
+                "      \"typeId\": \"2\"\n" +
+                "    },\n" +
+                "    {\n" +
+                "      \"id\": \"11\",\n" +
+                "      \"img\": \"https://th.bing.com/th/id/OIP.F0yTEUOfgjk9R7eeTrzXBQAAAA?w=201&h=201&c=7&r=0&o=5&dpr=1.6&pid=1.7\",\n" +
+                "      \"name\": \"衣服1\",\n" +
+                "      \"price\": 0,\n" +
+                "      \"typeId\": \"2\"\n" +
+                "    },\n" +
+                "    {\n" +
+                "      \"id\": \"10\",\n" +
+                "      \"img\": \"https://th.bing.com/th/id/OIP.y7NkyP6FJmAOP_XsY4i9rAHaF7?w=225&h=180&c=7&r=0&o=5&dpr=1.6&pid=1.7\",\n" +
+                "      \"name\": \"Eletronics7\",\n" +
+                "      \"price\": 10,\n" +
+                "      \"typeId\": \"1\"\n" +
+                "    },\n" +
+                "    {\n" +
+                "      \"id\": \"9\",\n" +
+                "      \"img\": \"https://th.bing.com/th/id/OIP.y7NkyP6FJmAOP_XsY4i9rAHaF7?w=225&h=180&c=7&r=0&o=5&dpr=1.6&pid=1.7\",\n" +
+                "      \"name\": \"Eletronics6\",\n" +
+                "      \"price\": 10,\n" +
+                "      \"typeId\": \"1\"\n" +
+                "    },\n" +
+                "    {\n" +
+                "      \"id\": \"8\",\n" +
+                "      \"img\": \"https://th.bing.com/th/id/OIP.y7NkyP6FJmAOP_XsY4i9rAHaF7?w=225&h=180&c=7&r=0&o=5&dpr=1.6&pid=1.7\",\n" +
+                "      \"name\": \"Eletronics5\",\n" +
+                "      \"price\": 10,\n" +
+                "      \"typeId\": \"1\"\n" +
+                "    },\n" +
+                "    {\n" +
+                "      \"id\": \"7\",\n" +
+                "      \"img\": \"https://th.bing.com/th/id/OIP.y7NkyP6FJmAOP_XsY4i9rAHaF7?w=225&h=180&c=7&r=0&o=5&dpr=1.6&pid=1.7\",\n" +
+                "      \"name\": \"Eletronics4\",\n" +
+                "      \"price\": 10,\n" +
+                "      \"typeId\": \"1\"\n" +
+                "    },\n" +
+                "    {\n" +
+                "      \"id\": \"6\",\n" +
+                "      \"img\": \"https://th.bing.com/th/id/OIP.y7NkyP6FJmAOP_XsY4i9rAHaF7?w=225&h=180&c=7&r=0&o=5&dpr=1.6&pid=1.7\",\n" +
+                "      \"name\": \"Eletronics3\",\n" +
+                "      \"price\": 10,\n" +
+                "      \"typeId\": \"1\"\n" +
+                "    },\n" +
+                "    {\n" +
+                "      \"id\": \"5\",\n" +
+                "      \"img\": \"https://th.bing.com/th/id/OIP.y7NkyP6FJmAOP_XsY4i9rAHaF7?w=225&h=180&c=7&r=0&o=5&dpr=1.6&pid=1.7\",\n" +
+                "      \"name\": \"Eletronics2\",\n" +
+                "      \"price\": 10,\n" +
+                "      \"typeId\": \"1\"\n" +
+                "    },\n" +
+                "    {\n" +
+                "      \"id\": \"4\",\n" +
+                "      \"img\": \"https://th.bing.com/th/id/OIP.y7NkyP6FJmAOP_XsY4i9rAHaF7?w=225&h=180&c=7&r=0&o=5&dpr=1.6&pid=1.7\",\n" +
+                "      \"name\": \"Eletronics1\",\n" +
+                "      \"price\": 10,\n" +
+                "      \"typeId\": \"1\"\n" +
+                "    },\n" +
+                "    {\n" +
+                "      \"id\": \"1\",\n" +
+                "      \"img\": \"http://example.com/smartphone.jpg\",\n" +
+                "      \"name\": \"Smartphone\",\n" +
+                "      \"price\": 699.99,\n" +
+                "      \"typeId\": \"1\"\n" +
+                "    },\n" +
+                "    {\n" +
+                "      \"id\": \"2\",\n" +
+                "      \"img\": \"http://example.com/tshirt.jpg\",\n" +
+                "      \"name\": \"T-Shirt\",\n" +
+                "      \"price\": 19.99,\n" +
+                "      \"typeId\": \"2\"\n" +
+                "    },\n" +
+                "    {\n" +
+                "      \"id\": \"3\",\n" +
+                "      \"img\": \"http://example.com/book.jpg\",\n" +
+                "      \"name\": \"Fiction Book\",\n" +
+                "      \"price\": 9.99,\n" +
+                "      \"typeId\": \"3\"\n" +
+                "    }\n" +
+                "  ]\n" +
+                "}";
+
+        // 使用 fastjson 解析 JSON 字符串
+        JSONObject jsonObject = JSON.parseObject(goodsJson);
+        return jsonObject;
+    }
+
+}
