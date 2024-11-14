@@ -111,24 +111,26 @@ public class AopRequestHandler {
 
         System.out.println("Requested Method and Path: " + httpMethod + " " + relativePath);
         System.out.println("处理方法：" + handlerMethod+"|"+"控制层对应的实例："+restController);
-
-
-        //响应设置（在这里设置的话更好点，不用在多出设置）
-
+        //(这里很重要)响应设置（在这里设置的话更好点，不用在多出设置）
         //1.json响应设置
         response.setContentType("application/json");
         response.setCharacterEncoding("UTF-8");
 
         //2.跨域问题设置:
-            // 设置允许跨域的域名，*表示允许所有域名访问
+        // 设置允许跨域的域名，*表示允许所有域名访问
         response.setHeader("Access-Control-Allow-Origin", "*");
-            // 设置允许跨域的方法
+        // 设置允许跨域的方法
         response.setHeader("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS");
-            // 设置允许跨域的请求头
+        // 设置允许跨域的请求头
         response.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization");
-            // 是否允许携带凭证 (如 cookies)
+        // 是否允许携带凭证 (如 cookies)
         response.setHeader("Access-Control-Allow-Credentials", "true");
 
+
+        if ("OPTIONS".equalsIgnoreCase(httpMethod)) {
+            response.setStatus(HttpServletResponse.SC_OK);
+            return;
+        }
 
 
         //都不空才能处理请求
@@ -136,7 +138,7 @@ public class AopRequestHandler {
             try {
                 handlerMethod.setAccessible(true);//破坏访问属性
                 Object[] args = resolveMethodParameters(handlerMethod, request);//处理请求获取控制层请求对应方法的参数
-                System.out.println("转换后的参数："+args);
+                System.out.println("转换后的参数："+JSON.toJSONString(args));
                 Object result = handlerMethod.invoke(restController, args);//执行方法
 
                 // JSON 响应处理

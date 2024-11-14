@@ -2,15 +2,62 @@ package com.wawu.server.service;
 
 import com.wawu.common.annotation.IOC.Autowired;
 import com.wawu.common.annotation.IOC.component.Service;
+import com.wawu.common.annotation.controller.parameter.RequestBody;
+import com.wawu.common.constant.JwtClaimsConstant;
+import com.wawu.common.property.JwtProperties;
+import com.wawu.common.utils.JwtUtil;
 import com.wawu.pojo.dto.LoginDTO;
+import com.wawu.pojo.entity.User;
 import com.wawu.pojo.vo.LoginVO;
 import com.wawu.server.dao.UsersDAO;
+import org.mindrot.jbcrypt.BCrypt;
+
+import java.sql.SQLException;
+import java.util.HashMap;
+import java.util.Map;
 
 @Service
 public class UserService {
     @Autowired
     private UsersDAO usersDAO;
-    public LoginVO login(LoginDTO loginDTO) {
-        return null;
+
+    public LoginVO login(@RequestBody LoginDTO loginDTO) throws SQLException {
+        User user = usersDAO.getUser(User.builder().email(loginDTO.getAccount()).build());
+        System.out.println(loginDTO);
+        System.out.println(user);
+        LoginVO loginVO=new LoginVO();
+        //校验密码
+        if(BCrypt.checkpw(loginDTO.getPwd(),user.getPwd())){
+            loginVO.setName(user.getNickname());
+                //JWT令牌存储内容：用户id
+            Map<String,Object> claims=new HashMap<>();//存放对应的的角色信息
+            claims.put(JwtClaimsConstant.USER_ID,user.getId());
+            loginVO.setToken(JwtUtil.createJWT(JwtProperties.secretKey,JwtProperties.ttl,claims));
+        }
+
+        return loginVO;
+    }
+
+
+    public static void main(String[] args) {
+        //测试下bcrypt加密
+        String pwd="123456";
+        String dbPwd="$2a$10$SYwliJBnXvX65qfauY.MROLoKFn5VjfzrwqIgbWGAcUGEl/1K3Vde";//数据库中的密码(经过加密)
+        int saltRounds = 5; // 定义盐的复杂度
+        String salt = BCrypt.gensalt(saltRounds);
+            //1.测试每次生成是否相同
+        System.out.println(BCrypt.hashpw(pwd,salt));
+        System.out.println(BCrypt.hashpw(pwd,salt));
+        System.out.println(BCrypt.hashpw(pwd,salt));
+                //测试结果为加密结果都相同
+            //2.校验密码
+        System.out.println(BCrypt.checkpw(pwd,dbPwd));
+        System.out.println(BCrypt.checkpw(pwd,dbPwd));
+        System.out.println(BCrypt.checkpw(pwd,dbPwd));
+        pwd="654321";
+        System.out.println(BCrypt.checkpw(pwd,dbPwd));
+        System.out.println(BCrypt.checkpw(pwd,dbPwd));
+        System.out.println(BCrypt.checkpw(pwd,dbPwd));
+
     }
 }

@@ -4,5 +4,6 @@ public enum RequestMethodEnum {
     GET,
     POST,
     PUT,
-    DELETE
+    DELETE,
+    OPTIONS
 }

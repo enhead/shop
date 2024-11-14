@@ -28,6 +28,7 @@ public class MallController {
 
     @GetMapping("/getGoodsByType")
     public Result<List<GoodVO>> getGoodsByType(@RequestParam("typeId") Long typeId) throws SQLException, InvocationTargetException, IllegalAccessException {
+//    public Result<List<GoodVO>> getGoodsByType(@RequestParam Long typeId) throws SQLException, InvocationTargetException, IllegalAccessException {
         return Result.success(mallService.getGoodVOsByTypeId(typeId));
     }
 

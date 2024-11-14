@@ -1,7 +1,32 @@
 package com.wawu.server.dao;
 
 import com.wawu.common.annotation.IOC.component.Repository;
+import com.wawu.common.utils.SQLBuilder;
+import com.wawu.common.utils.SQLExcutorUtil;
+import com.wawu.pojo.entity.User;
+
+import java.sql.SQLException;
 
 @Repository
 public class UsersDAO {
+    /**
+     * 条件查询用户(现在只是用邮箱查)
+     * @param userQuery
+     * @return
+     */
+    public User getUser(User userQuery) throws SQLException {
+        SQLBuilder sqlBuilder=new SQLBuilder("users")
+                .addCondition("email","=", userQuery.getEmail());
+        User user = SQLExcutorUtil.querySingle(sqlBuilder.getSQL(), User.class, sqlBuilder.getParams());
+        return user;
+    }
+
+    public static void main(String[] args) throws SQLException {
+        UsersDAO usersDAO=new UsersDAO();
+        User userQuery=new User();
+        userQuery.setEmail("2790440179");
+
+        User user = usersDAO.getUser(userQuery);
+        System.out.println(user);
+    }
 }
