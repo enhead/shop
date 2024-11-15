@@ -4,8 +4,8 @@ import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONObject;
 import com.wawu.common.annotation.IOC.Autowired;
 import com.wawu.common.annotation.IOC.component.RestController;
-import com.wawu.common.annotation.controller.Mapping.GetMapping;
-import com.wawu.common.annotation.controller.Mapping.RequestMapping;
+import com.wawu.common.annotation.controller.mapping.GetMapping;
+import com.wawu.common.annotation.controller.mapping.RequestMapping;
 import com.wawu.common.annotation.controller.parameter.RequestParam;
 import com.wawu.common.result.Result;
 import com.wawu.pojo.vo.GoodVO;
@@ -13,10 +13,7 @@ import com.wawu.server.service.MallService;
 
 import java.lang.reflect.InvocationTargetException;
 import java.sql.SQLException;
-import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 
 @RestController
 @RequestMapping("/api/mall")
@@ -27,7 +24,7 @@ public class MallController {
 
 
     @GetMapping("/getGoodsByType")
-    public Result<List<GoodVO>> getGoodsByType(@RequestParam("typeId") Long typeId) throws SQLException, InvocationTargetException, IllegalAccessException {
+    public Result<List<GoodVO>> getGoodsByType(@RequestParam Long typeId) throws SQLException, InvocationTargetException, IllegalAccessException {
 //    public Result<List<GoodVO>> getGoodsByType(@RequestParam Long typeId) throws SQLException, InvocationTargetException, IllegalAccessException {
         return Result.success(mallService.getGoodVOsByTypeId(typeId));
     }

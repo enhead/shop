@@ -4,6 +4,8 @@ import com.wawu.common.annotation.IOC.Autowired;
 import com.wawu.common.annotation.IOC.component.Service;
 import com.wawu.common.annotation.controller.parameter.RequestBody;
 import com.wawu.common.constant.JwtClaimsConstant;
+import com.wawu.common.constant.MessageConstant;
+import com.wawu.common.exception.LoginException;
 import com.wawu.common.property.JwtProperties;
 import com.wawu.common.utils.JwtUtil;
 import com.wawu.pojo.dto.LoginDTO;
@@ -23,6 +25,10 @@ public class UserService {
 
     public LoginVO login(@RequestBody LoginDTO loginDTO) throws SQLException {
         User user = usersDAO.getUser(User.builder().email(loginDTO.getAccount()).build());
+        //账号没有注册
+        if(user==null){
+            throw new LoginException(MessageConstant.LOGIN_EMAIL_NOT_REGISTER);
+        }
         System.out.println(loginDTO);
         System.out.println(user);
         LoginVO loginVO=new LoginVO();
@@ -33,6 +39,8 @@ public class UserService {
             Map<String,Object> claims=new HashMap<>();//存放对应的的角色信息
             claims.put(JwtClaimsConstant.USER_ID,user.getId());
             loginVO.setToken(JwtUtil.createJWT(JwtProperties.secretKey,JwtProperties.ttl,claims));
+        }else{
+            throw new LoginException(MessageConstant.LOGIN_PWD_NOT_ERROR);
         }
 
         return loginVO;

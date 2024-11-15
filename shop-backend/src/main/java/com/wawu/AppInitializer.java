@@ -22,8 +22,13 @@ public class AppInitializer implements ServletContextListener {
         //1.扫描当前包及其子包进行IOC容器初始化
         System.out.println("AppInitializer类所在包:"+this.getClass().getPackage().getName());//输出自己所在的包
         applicationContext = new ApplicationContext(this.getClass().getPackage().getName(), AppProperty.ANNOTATION_PACKAGE);//注意：额外指定了注解的位置
+                //TODO 待优化：这里扫描的是指定包的注解
         //2.注册路由，需要前面IOC容器中@RestController修饰的对象
+        System.out.println("注册路由：");
         AopRequestHandler.initializeRoutes(applicationContext); // 注册路由
+        //3.注册全局异常处理器
+        System.out.println("注册全局异常处理器：");
+        AopRequestHandler.initializeExceptionHandlers(applicationContext);
     }
 
     @Override

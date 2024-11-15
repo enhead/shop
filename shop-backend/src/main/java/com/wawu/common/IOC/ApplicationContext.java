@@ -3,6 +3,7 @@ package com.wawu.common.IOC;
 import com.wawu.common.annotation.IOC.Autowired;
 import com.wawu.common.annotation.IOC.component.Component;
 import com.wawu.common.annotation.IOC.component.RestController;
+import com.wawu.common.annotation.controller.globalExceptionHandle.RestControllerAdvice;
 import com.wawu.common.utils.AnnotationUtils;
 import lombok.Getter;
 import org.reflections.Reflections;
@@ -25,8 +26,10 @@ public class ApplicationContext {
         //这个类似工厂模式
     @Getter
     private Set<Class<?>> restControllerClazzes = new HashSet<>();//单独再拿出被@RestController修饰的类，后续还需要注册路由
+    @Getter
+    private Set<Class<?>> restControllerAdviceClazzes=new HashSet<>();//存放所有的全局异常处理器
     public ApplicationContext(String basePackage,String baseAnnotationPackage) {
-        // 1. 获取所有自定义注解，并筛选出需要注册的注解
+        // 1. 获取所有自定义注解，并筛选出需要注册的注解(这里逻辑上可能还有问题)
         scanForRegisterAnnotations(baseAnnotationPackage);
         System.out.println("@Component相关注解:"+registerComponentAnnotations);
         // 2. 扫描并注册组件类
@@ -47,6 +50,8 @@ public class ApplicationContext {
         //递归扫描所有被@Component修饰的注解
         Reflections reflections = new Reflections(baseAnnotationPackage);
         Set<Class<?>> annotations = reflections.getTypesAnnotatedWith(Component.class);
+                //TODO:可能有问题：是否能扫描到多层嵌套的注解，虽然这里不知道为什么是能够扫描到的
+//        System.out.println(annotations);
         for (Class<?> annotation : annotations) {
             //判断是否为注解
             if(annotation.isAnnotation()){
@@ -81,8 +86,12 @@ public class ApplicationContext {
                         e.printStackTrace();
                     }
                     //获取被@RestController修饰的类，后需要注册路由
+                        //注意下：这里就不递归检查了
                     if(clazz.isAnnotationPresent(RestController.class)){
                         restControllerClazzes.add(clazz);
+
+                    }else if (clazz.isAnnotationPresent(RestControllerAdvice.class)){//放全局异常处理器类
+                        restControllerAdviceClazzes.add(clazz);
                     }
                 }
             }

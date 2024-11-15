@@ -4,7 +4,8 @@ package com.wawu.common.httpHandler;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONObject;
 import com.wawu.common.IOC.ApplicationContext;
-import com.wawu.common.annotation.controller.Mapping.*;
+import com.wawu.common.annotation.controller.globalExceptionHandle.ExceptionHandler;
+import com.wawu.common.annotation.controller.mapping.*;
 import com.wawu.common.annotation.controller.parameter.RequestBody;
 import com.wawu.common.annotation.controller.parameter.RequestParam;
 import com.wawu.common.enumeration.RequestMethodEnum;
@@ -73,7 +74,7 @@ public class AopRequestHandler {
         }
         System.out.println("基础请求路由："+routes);
         System.out.println("请求控制层："+restControllers);
-        System.out.println("注意：默认是去掉Tomcat对应的上下文"+TomcatProperty.CONTEXT_PATH);
+        System.out.println("注意：默认是去掉Tomcat对应的上下文"+ TomcatProperty.CONTEXT_PATH);
     }
 
     /**
@@ -89,6 +90,53 @@ public class AopRequestHandler {
         routes.put(methodEnum.name() + fullPath, method);
         restControllers.put(methodEnum.name() + fullPath, controller); // 记录控制器实例
     }
+
+
+    /////从这里开始写注册异常处理部分/////
+    //大部分其实就是参照上面
+    private static final Map<Class<? extends Throwable>, Method> exceptionHandleMethod = new HashMap<>();//不同异常对应的请求方法
+    private static final Map<Class<? extends Throwable>, Object> restControllerAdvices = new HashMap<>(); //全局异常处理类(来自IOC容器中的bean对象)
+    //注意了下面也不管循环注解
+    /**
+     * 初始化全局异常处理方法
+     * - 注册异常处理方法:如果为空，则获取方法参数类型(TODO：注意：这里规定异常处理方法参数)
+     * - 注册异常处理对应的类
+     * @param context:IOC容器
+     */
+    public static void initializeExceptionHandlers(ApplicationContext context) {
+        for (Class<?> RestControllerAdviceClass : context.getRestControllerAdviceClazzes()) {
+            Object restControllerAdvice = context.getBean(RestControllerAdviceClass);
+
+            // 遍历方法，查找@ExceptionHandler标注的方法
+            for (Method method : RestControllerAdviceClass.getDeclaredMethods()) {
+                if (method.isAnnotationPresent(ExceptionHandler.class)) {
+                    ExceptionHandler exceptionHandler = method.getAnnotation(ExceptionHandler.class);
+
+                    // 获取注解中指定的异常类型，如果为空，则获取方法参数类型
+                    Class<? extends Throwable>[] exceptionTypes = exceptionHandler.value();
+                    if (exceptionTypes.length == 0) {
+                        // 如果没有指定异常类型，则取方法的第一个参数类型作为异常类型
+                        Parameter[] parameters = method.getParameters();
+                        if (parameters.length > 0) {
+                            Class<?> parameterType = parameters[0].getType();
+                            if (Throwable.class.isAssignableFrom(parameterType)) {
+                                exceptionTypes = new Class[]{(Class<? extends Throwable>) parameterType};
+                            }
+                        }
+                    }
+
+                    // 注册异常类型和方法的映射
+                    for (Class<? extends Throwable> exceptionType : exceptionTypes) {
+                        exceptionHandleMethod.put(exceptionType, method);
+                        restControllerAdvices.put(exceptionType, restControllerAdvice); // 记录异常处理类实例
+                    }
+                }
+            }
+        }
+        System.out.println("注册的异常处理方法：" + exceptionHandleMethod);
+        System.out.println("注册的异常处理控制器：" + restControllerAdvices);
+    }
+    /////注册异常处理部分结束/////
 
     /**
      * 处理请求(Servlet那边的)
@@ -138,15 +186,17 @@ public class AopRequestHandler {
             try {
                 handlerMethod.setAccessible(true);//破坏访问属性
                 Object[] args = resolveMethodParameters(handlerMethod, request);//处理请求获取控制层请求对应方法的参数
-                System.out.println("转换后的参数："+JSON.toJSONString(args));
+                System.out.println("转换后的参数："+ JSON.toJSONString(args));
                 Object result = handlerMethod.invoke(restController, args);//执行方法
 
                 // JSON 响应处理
                 String jsonResponse = JSONObject.toJSONString(result);
                 response.getWriter().write(jsonResponse);
             } catch (Exception e) {
+                System.out.println("成功捕获异常，具体信息：");
                 e.printStackTrace();
-                response.sendError(HttpServletResponse.SC_INTERNAL_SERVER_ERROR, "Error processing request");
+//                response.sendError(HttpServletResponse.SC_INTERNAL_SERVER_ERROR, "Error processing request");
+                handleException(response,e);
             }
         } else {
             response.sendError(HttpServletResponse.SC_NOT_FOUND, "Route not found");
@@ -182,8 +232,15 @@ public class AopRequestHandler {
                 args[i] = JSON.parseObject(requestBody, parameter.getType());
 //                args[i]=convertToType(requestBody,parameter.getType());   //这个有问题
             } else if (parameter.isAnnotationPresent(RequestParam.class)) {
-                //TODO 待优化：当注解的value为空时，默认以参数名为主
+                //DONE 待优化：当注解的value为空时，默认以参数名为主
+                //  解决失败：发现参数名为arg0
+
+                // 获取 @RequestParam 注解的 value，若为空，则使用参数名
                 String paramName = parameter.getAnnotation(RequestParam.class).value();
+                // 如果 value 为空，则默认使用参数名作为参数名
+                if (paramName.isEmpty()) {
+                    paramName = parameter.getName();  // 获取参数名作为默认参数名
+                }
                 String paramValue = request.getParameter(paramName);
                 args[i] = convertToType(paramValue, parameter.getType());
             } else {
@@ -192,6 +249,66 @@ public class AopRequestHandler {
             }
         }
         return args;
+    }
+
+    /**
+     * 辅助方法：利用全局异常处理器进行异常处理
+     * @param response:响应
+     * @param exception：发生的异常
+     */
+    private static void handleException(HttpServletResponse response, Exception exception) throws IOException {
+        Throwable cause = exception.getCause() != null ? exception.getCause() : exception;
+
+        // 找到能够处理的异常类型
+        Class<? extends Throwable> handledExceptionType = findCouldHandleException(cause);
+
+        // 如果找到对应的处理方法，则执行全局异常处理方法
+        if (handledExceptionType != null) {
+            Method handlerMethod = exceptionHandleMethod.get(handledExceptionType);
+            Object handlerInstance = restControllerAdvices.get(handledExceptionType);
+
+            try {
+                // 调用异常处理方法
+                Object result = handlerMethod.invoke(handlerInstance, cause);
+
+                // 将结果转换为 JSON 格式并写入响应
+                String jsonResponse = JSONObject.toJSONString(result);
+                response.getWriter().write(jsonResponse);
+//                response.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
+                response.setStatus(HttpServletResponse.SC_OK);//这里是这么定义，这里面用result的code来定义
+            } catch (Exception e) {
+                e.printStackTrace();
+                // 如果异常处理失败，返回 500 错误
+                response.sendError(HttpServletResponse.SC_INTERNAL_SERVER_ERROR, "Error handling exception");
+            }
+        } else {
+            // 如果没有找到处理器，返回 500 错误
+            try {
+                response.sendError(HttpServletResponse.SC_INTERNAL_SERVER_ERROR, "Unhandled exception");
+            } catch (IOException e) {
+                e.printStackTrace();
+            }
+        }
+    }
+
+
+
+    /**
+     * 辅助方法：循环查找父类，在全局异常处理器中找到能够处理的异常
+     * @param ex 需要查找的异常
+     * @return 能够处理的异常类，如果未找到则返回null
+     */
+    private static Class<? extends Throwable> findCouldHandleException(Throwable ex){
+        Class<?> exceptionClass=ex.getClass();
+        while(exceptionClass!=null){
+            if(exceptionHandleMethod.containsKey(exceptionClass)){
+                return exceptionClass.asSubclass(Throwable.class); // 返回能处理的异常类
+                        //确保返回的类型与方法声明的返回类型 Class<? extends Throwable> 一致。
+            }
+            exceptionClass = exceptionClass.getSuperclass(); // 向上查找父类
+                    //将每次循环时的 exceptionClass 更新为其父类，逐层向上查找。
+        }
+        return null;
     }
 
 

@@ -1,4 +1,4 @@
-package com.wawu.common.annotation.controller.Mapping;
+package com.wawu.common.annotation.controller.mapping;
 
 
 import com.wawu.common.enumeration.RequestMethodEnum;
