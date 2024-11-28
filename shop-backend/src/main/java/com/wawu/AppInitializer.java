@@ -5,6 +5,7 @@ import com.wawu.common.property.AppProperty;
 import com.wawu.common.httpHandler.AopRequestHandler;
 import jakarta.servlet.ServletContextEvent;
 import jakarta.servlet.ServletContextListener;
+import jakarta.servlet.annotation.WebListener;
 import lombok.Getter;
 
 /**
@@ -13,6 +14,7 @@ import lombok.Getter;
  *
  *  需要：要在web.xml中注册
  */
+@WebListener//改成使用注解的形式注册
 public class AppInitializer implements ServletContextListener {
     @Getter
     private static ApplicationContext applicationContext;

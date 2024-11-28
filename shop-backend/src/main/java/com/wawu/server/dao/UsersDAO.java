@@ -1,7 +1,7 @@
 package com.wawu.server.dao;
 
 import com.wawu.common.annotation.IOC.component.Repository;
-import com.wawu.common.utils.SQLBuilder;
+import com.wawu.common.utils.SQLBuilder.SelectSQLBuilder;
 import com.wawu.common.utils.SQLExcutorUtil;
 import com.wawu.pojo.entity.User;
 
@@ -15,9 +15,9 @@ public class UsersDAO {
      * @return
      */
     public User getUser(User userQuery) throws SQLException {
-        SQLBuilder sqlBuilder=new SQLBuilder("users")
-                .addCondition("email","=", userQuery.getEmail());
-        User user = SQLExcutorUtil.querySingle(sqlBuilder.getSQL(), User.class, sqlBuilder.getParams());
+        SelectSQLBuilder selectSqlBuilder =new SelectSQLBuilder("users")
+                .addDynamicCondition("email","=", userQuery.getEmail());
+        User user = SQLExcutorUtil.querySingle(selectSqlBuilder.getSQL(), User.class, selectSqlBuilder.getParams());
         return user;
     }
 

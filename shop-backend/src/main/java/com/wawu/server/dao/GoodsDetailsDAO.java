@@ -1,21 +1,44 @@
 package com.wawu.server.dao;
 
 import com.wawu.common.annotation.IOC.component.Repository;
-import com.wawu.common.utils.SQLBuilder;
+import com.wawu.common.exception.BaseException;
+import com.wawu.common.utils.SQLBuilder.SelectSQLBuilder;
+import com.wawu.common.utils.SQLBuilder.UpdateSQLBuilder;
 import com.wawu.common.utils.SQLExcutorUtil;
 import com.wawu.pojo.entity.GoodDetail;
 
 import java.sql.SQLException;
+import java.util.List;
 
 @Repository
 public class GoodsDetailsDAO {
+
+    /**
+     * 动态条件查询商品详情表
+     * @param goodDetailQuery
+     * @return
+     */
+    public List<GoodDetail> getGoodDetails(GoodDetail goodDetailQuery) throws SQLException {
+        SelectSQLBuilder selectSqlBuilder = new SelectSQLBuilder("goodsDetails")
+                .addDynamicCondition("id", "=", goodDetailQuery.getId())
+                .addDynamicCondition("goodsId", "=", goodDetailQuery.getGoodsId());
+        return SQLExcutorUtil.queryList(selectSqlBuilder.getSQL(),GoodDetail.class, selectSqlBuilder.getParams());
+
+    }
+    /**
+     * 通过商品id获取单个商品详情(可能要废弃)
+     * @param goodId
+     * @return
+     * @throws SQLException
+     */
     public GoodDetail getGoodDetailByGoodId(Long goodId) throws SQLException {
-        SQLBuilder sqlBuilder=new SQLBuilder("goodsDetails")
-                .addCondition("goodsId","=", goodId);
-        System.out.println(sqlBuilder.getSQL());
-        return SQLExcutorUtil.querySingle(sqlBuilder.getSQL(),GoodDetail.class,sqlBuilder.getParams());
+        SelectSQLBuilder selectSqlBuilder =new SelectSQLBuilder("goodsDetails")
+                .addDynamicCondition("goodsId","=", goodId);
+        System.out.println(selectSqlBuilder.getSQL());
+        return SQLExcutorUtil.querySingle(selectSqlBuilder.getSQL(),GoodDetail.class, selectSqlBuilder.getParams());
     }
 
+    //TODO 下面这个接口还需要在细究下，就是一个商品对应多个商品详情这个怎么算？
     /**
      * 根据商品获取单价
      * @param goodsId
@@ -26,6 +49,33 @@ public class GoodsDetailsDAO {
         String sql="SELECT unitPrice FROM goodsDetails WHERE goodsId = ? LIMIT 1";
         return SQLExcutorUtil.queryScalar(sql,Float.class,goodsId);
     }
+
+    /**
+     * 根据id更新商品详情（目前只设置个库存）
+     * @param goodDetail
+     */
+    public void update(GoodDetail goodDetail){
+        //先限制整一个异常，后续在搞吧，没啥时间了
+        if(goodDetail.getId()==null){
+            throw new BaseException("商品详情id为空，无法继续");
+        }
+        UpdateSQLBuilder updateSQLBuilder=new UpdateSQLBuilder("goodsdetails")
+                .setField("stockNum",goodDetail.getStockNum())
+                .addDynamicCondition("id","=",goodDetail.getId());//TODO: 待优化：这里不应该整成动态条件的
+
+        //这里异常其实可以先不加的
+        try {
+            // 调用 SQLExcutorUtil 的 update 方法执行更新
+            int rowsAffected = SQLExcutorUtil.update(updateSQLBuilder.getSQL(), updateSQLBuilder.getParams());
+            if (rowsAffected == 0) {
+                throw new BaseException("更新失败，未找到对应的记录");
+            }
+        } catch (SQLException e) {
+            throw new BaseException("数据库更新操作失败"+e);
+        }
+
+    }
+
 
     public static void main(String[] args) throws SQLException {
         GoodsDetailsDAO goodsDetailsDAO=new GoodsDetailsDAO();

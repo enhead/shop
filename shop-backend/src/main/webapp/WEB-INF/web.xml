@@ -10,9 +10,9 @@
   </listener>
 
   <!--加入路由监听器后可能就失效了（跟tomcat上下文有关）-->
-  <welcome-file-list>
+<!--  <welcome-file-list>
     <welcome-file>index.jsp</welcome-file>
-  </welcome-file-list>
+  </welcome-file-list>-->
   <!--这里直接注册了一个简单的全局异常处理器-->
     <!--TODO 待优化：但是这里不是我想要的，我想要的应该是类似@RestControllerAdvice那样，放到请求响应处理类中的-->
 

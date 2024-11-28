@@ -2,6 +2,7 @@ package com.wawu.common.httpHandler;
 
 
 import com.alibaba.fastjson2.JSON;
+import com.alibaba.fastjson2.JSONArray;
 import com.alibaba.fastjson2.JSONObject;
 import com.wawu.common.IOC.ApplicationContext;
 import com.wawu.common.annotation.controller.globalExceptionHandle.ExceptionHandler;
@@ -17,7 +18,10 @@ import org.apache.commons.beanutils.ConvertUtils;
 import java.io.IOException;
 import java.lang.reflect.Method;
 import java.lang.reflect.Parameter;
+import java.lang.reflect.ParameterizedType;
+import java.lang.reflect.Type;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -229,9 +233,29 @@ public class AopRequestHandler {
             Parameter parameter = parameters[i];
             if (parameter.isAnnotationPresent(RequestBody.class)) {
                 //TODO 探究：类型的转换这么整？
+                //DONE 数组类型是否可行，数组也能直接转换，太牛了
                 args[i] = JSON.parseObject(requestBody, parameter.getType());
 //                args[i]=convertToType(requestBody,parameter.getType());   //这个有问题
+                //TODO 本处处理泛型还需要细究去
+                // 请求体：{数组名：[]},像这样还要不要解析为链表（感觉解析为数组会不会不合适）
+                // 对应接口：/api/mall/settleAccounts
+                // 根据参数名映射或者注解中的value
+//                //处理泛型集合类型
+//                if(List.class.equals(parameter.getType())){
+//                    // 获取泛型参数类型 T
+//                    Type genericType = ((ParameterizedType) parameter.getParameterizedType()).getActualTypeArguments()[0];
+//                    // 首先将整个 JSON 请求体解析为 JSONObject
+//                    JSONObject jsonObject = JSON.parseObject(requestBody);//注意请求体中一般被{}包住了，是一个对象
+//                    // 使用 JSON 工具解析为 List<T>
+////                    args[i] = JSON.parseArray(requestBody, (Class<?>) genericType);
+//                }else{
+//                    //非泛型解析
+//                    args[i] = JSON.parseObject(requestBody, parameter.getType());
+//
+//                }
+                //到这里结束
             } else if (parameter.isAnnotationPresent(RequestParam.class)) {
+                //TODO 待解决：处理数组
                 //DONE 待优化：当注解的value为空时，默认以参数名为主
                 //  解决失败：发现参数名为arg0
 

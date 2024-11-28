@@ -1,14 +1,17 @@
 package com.wawu.server.controller;
 
-import com.alibaba.fastjson2.JSON;
-import com.alibaba.fastjson2.JSONObject;
 import com.wawu.common.annotation.IOC.Autowired;
 import com.wawu.common.annotation.IOC.component.RestController;
 import com.wawu.common.annotation.controller.mapping.GetMapping;
+import com.wawu.common.annotation.controller.mapping.PostMapping;
 import com.wawu.common.annotation.controller.mapping.RequestMapping;
+import com.wawu.common.annotation.controller.parameter.RequestBody;
 import com.wawu.common.annotation.controller.parameter.RequestParam;
 import com.wawu.common.result.Result;
+import com.wawu.pojo.dto.CartDTO;
+import com.wawu.pojo.dto.SettleAccountsDTO;
 import com.wawu.pojo.vo.GoodVO;
+import com.wawu.pojo.vo.OrderVO.OrderVO;
 import com.wawu.server.service.MallService;
 
 import java.lang.reflect.InvocationTargetException;
@@ -22,14 +25,46 @@ public class MallController {
     MallService mallService;
 
 
-
+    /**
+     * 通过商品类型获取商品列表
+     * @param typeId
+     * @return
+     * @throws SQLException
+     * @throws InvocationTargetException
+     * @throws IllegalAccessException
+     */
     @GetMapping("/getGoodsByType")
     public Result<List<GoodVO>> getGoodsByType(@RequestParam Long typeId) throws SQLException, InvocationTargetException, IllegalAccessException {
 //    public Result<List<GoodVO>> getGoodsByType(@RequestParam Long typeId) throws SQLException, InvocationTargetException, IllegalAccessException {
         return Result.success(mallService.getGoodVOsByTypeId(typeId));
     }
 
-//    @GetMapping("/getGoodsByType")
+    //TODO 待完成：订单状态为完成时需要设置是否有评论
+    /**
+     * 通过商品状态获取订单（隐含了用户信息）
+     *
+     * @param state
+     * @param token
+     * @return
+     */
+    @GetMapping("/getOrderByState")
+    public Result<List<OrderVO>> getOrderByState(@RequestParam Integer state, @RequestParam String token) throws SQLException {
+        return Result.success(mallService.getOrderByState(state,token));
+    }
+
+    /**
+     * 购物车结算
+     * @param settleAccountsDTO
+     * @return
+     * @throws SQLException
+     */
+    @PostMapping("/settleAccounts")
+    public Result settleAccounts(@RequestBody SettleAccountsDTO settleAccountsDTO) throws SQLException {
+        mallService.settleAccounts(settleAccountsDTO.getCartList());
+        return Result.success();
+    }
+
+    /*@GetMapping("/getGoodsByType")
     public Object mookgetGoodsByType() {
 
 
@@ -134,6 +169,6 @@ public class MallController {
         // 使用 fastjson 解析 JSON 字符串
         JSONObject jsonObject = JSON.parseObject(goodsJson);
         return jsonObject;
-    }
+    }*/
 
 }

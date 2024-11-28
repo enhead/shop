@@ -39,6 +39,7 @@ public class UserService {
             Map<String,Object> claims=new HashMap<>();//存放对应的的角色信息
             claims.put(JwtClaimsConstant.USER_ID,user.getId());
             loginVO.setToken(JwtUtil.createJWT(JwtProperties.secretKey,JwtProperties.ttl,claims));
+            System.out.println(JwtUtil.parseJWT(JwtProperties.secretKey,loginVO.getToken()));
         }else{
             throw new LoginException(MessageConstant.LOGIN_PWD_NOT_ERROR);
         }
