@@ -10,7 +10,9 @@ import com.wawu.common.annotation.controller.parameter.RequestParam;
 import com.wawu.common.result.Result;
 import com.wawu.pojo.dto.CartDTO;
 import com.wawu.pojo.dto.SettleAccountsDTO;
+import com.wawu.pojo.vo.CommentVO;
 import com.wawu.pojo.vo.GoodVO;
+import com.wawu.pojo.vo.MessageVO;
 import com.wawu.pojo.vo.OrderVO.OrderVO;
 import com.wawu.server.service.MallService;
 
@@ -64,6 +66,29 @@ public class MallController {
         return Result.success();
     }
 
+    @GetMapping("/getGoodsInfo")
+    public Result<List<GoodVO>> getGoodsById(@RequestParam("id") Long id) throws SQLException, InvocationTargetException, IllegalAccessException {
+
+        return Result.success(mallService.getGoodVOsById(id));
+    }
+
+
+    @GetMapping("/searchGoods")
+    public Result<List<GoodVO>> searchGoodsByKeyword(@RequestParam("keyword") String keyword) throws SQLException, InvocationTargetException, IllegalAccessException {
+
+        return Result.success(mallService.searchGoodVOByKeyword(keyword));
+    }
+
+
+    @GetMapping("/getGoodsMsg")
+    public Result<List<MessageVO>> getGoodsMsg(@RequestParam Long id ) throws SQLException, InvocationTargetException, IllegalAccessException {
+        return Result.success(mallService.getGoodsMsgById(id));
+    }
+
+    @GetMapping("/getGoodsComment")
+    public Result<List<CommentVO>> getGoodsComment(@RequestParam Long goodsId) throws SQLException, InvocationTargetException, IllegalAccessException {
+        return Result.success(mallService.getGoodsCommentById(goodsId));
+    }
     /*@GetMapping("/getGoodsByType")
     public Object mookgetGoodsByType() {
 

@@ -17,11 +17,11 @@ public class User {
     private String email;
     private String pwd;
     private String nickname;
+    private String headimg;
     private Integer sex;  // 使用 Integer 类型来表示性别
     private String recipient;
     private String address;
     private String phone;
-    private String headimg;
     private String updatetime;
     private String createtime;
 }
