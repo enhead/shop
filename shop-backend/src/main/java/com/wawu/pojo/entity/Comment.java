@@ -5,7 +5,6 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 import lombok.Data;
 
 import java.time.LocalDateTime;
-import java.util.Date;
 
 @Data
 public class Comment {
@@ -14,14 +13,12 @@ public class Comment {
     private User user;
 
     private int score;
-    @JsonProperty("comment")
+//    @JsonProperty("comment")//TODO 探究下这里是否有问题？
+    //尽量别用这种这样可能会一次性
     private String content;//comment
-    @JsonProperty("time")
+//    @JsonProperty("time")
     private LocalDateTime createTime;
-
     private String specName;
-
-
 
     private Long userId;
     private Long goodsId;

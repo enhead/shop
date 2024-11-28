@@ -8,9 +8,8 @@ import com.wawu.common.annotation.controller.mapping.RequestMapping;
 import com.wawu.common.annotation.controller.parameter.RequestBody;
 import com.wawu.common.annotation.controller.parameter.RequestParam;
 import com.wawu.common.result.Result;
-import com.wawu.pojo.dto.CartDTO;
 import com.wawu.pojo.dto.SettleAccountsDTO;
-import com.wawu.pojo.vo.CommentVO;
+import com.wawu.pojo.vo.GetGoodsCommentVO.GoodCommentVO;
 import com.wawu.pojo.vo.GoodVO;
 import com.wawu.pojo.vo.MessageVO;
 import com.wawu.pojo.vo.OrderVO.OrderVO;
@@ -85,10 +84,23 @@ public class MallController {
         return Result.success(mallService.getGoodsMsgById(id));
     }
 
+
+    //DEGUG: 本处出错：这里返回的类型错误，不是数组
+    /**
+     * 获取商品的评论
+     * @param goodsId
+     * @return
+     * @throws SQLException
+     * @throws InvocationTargetException
+     * @throws IllegalAccessException
+     */
     @GetMapping("/getGoodsComment")
-    public Result<List<CommentVO>> getGoodsComment(@RequestParam Long goodsId) throws SQLException, InvocationTargetException, IllegalAccessException {
-        return Result.success(mallService.getGoodsCommentById(goodsId));
+//    public Result<List<GoodCommentVO>> getGoodsComment(@RequestParam Long goodsId) throws SQLException, InvocationTargetException, IllegalAccessException {
+    public Result<GoodCommentVO> getGoodsComment(@RequestParam Long goodsId) throws SQLException, InvocationTargetException, IllegalAccessException {
+        return Result.success(mallService.getGoodsCommentByGoodsId(goodsId));
     }
+
+
     /*@GetMapping("/getGoodsByType")
     public Object mookgetGoodsByType() {
 

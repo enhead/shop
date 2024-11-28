@@ -56,10 +56,15 @@ public class GoodsDetailsDAO {
         return SQLExcutorUtil.queryScalar(sql,Float.class,goodsId);
     }
 
-    //获取规格名称
-    public String getSpecNameByGoodsId(Long goodsId) throws SQLException {
-        String sql="SELECT specName FROM goodsDetails WHERE goodsId = ? LIMIT 1";
-        return SQLExcutorUtil.queryScalar(sql,String.class,goodsId);
+    /**
+     * 通过id获取规格名称
+     * @param id
+     * @return
+     * @throws SQLException
+     */
+    public String getSpecNameById(Long id) throws SQLException {
+        String sql="SELECT specName FROM goodsDetails WHERE id = ? LIMIT 1";
+        return SQLExcutorUtil.queryScalar(sql,String.class,id);
     }
 
     /**

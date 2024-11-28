@@ -9,7 +9,9 @@ import com.wawu.common.property.JwtProperties;
 import com.wawu.common.utils.JwtUtil;
 import com.wawu.pojo.dto.CartDTO;
 import com.wawu.pojo.entity.*;
-import com.wawu.pojo.vo.CommentVO;
+import com.wawu.pojo.vo.GetGoodsCommentVO.CommentVO;
+import com.wawu.pojo.vo.GetGoodsCommentVO.GoodCommentVO;
+import com.wawu.pojo.vo.GetGoodsCommentVO.UserVO;
 import com.wawu.pojo.vo.GoodVO;
 import com.wawu.pojo.vo.MessageVO;
 import com.wawu.pojo.vo.OrderVO.Goods;
@@ -217,32 +219,43 @@ public class MallService {
         }
         return messageVOList;
     }
+    /**
+     * 通过商品id获取评论(已修改)
+     * @param goodsId
+     * @return
+     * @throws SQLException
+     * @throws InvocationTargetException
+     * @throws IllegalAccessException
+     */
+    public GoodCommentVO getGoodsCommentByGoodsId(Long goodsId) throws SQLException, InvocationTargetException, IllegalAccessException {
+        GoodCommentVO goodCommentVO=new GoodCommentVO();
+        goodCommentVO.setCommentList(new ArrayList<>());
+        int sum=0;//计算总和
 
-
-    //获取评论
-    public List<CommentVO> getGoodsCommentById(Long id) throws SQLException, InvocationTargetException, IllegalAccessException {
-        List<Comment> commentsById = commentDAO.getCommentsByGoodsId(id);
-        List<CommentVO> commentVOList=new ArrayList<>();
-        for(Comment comment:commentsById){
+        List<Comment> commentsByGoodsId = commentDAO.getCommentsByGoodsId(goodsId);
+        for(Comment comment:commentsByGoodsId){
+            //1. 获取评论表相关信息
             CommentVO commentVO=new CommentVO();
-            BeanUtils.copyProperties(commentVO,comment);
-            //获取commentList
-            List<Comment> commentList = new ArrayList<>();
-            //获取user
+            BeanUtils.copyProperties(commentVO,comment);//这里可以不复制了，不相关的有点多
+                //有几个返回的名字有点不同
+            commentVO.setTime(comment.getCreateTime());
+            commentVO.setComment(comment.getContent());
+
+            sum+=comment.getScore();
+            //2. 获取user详细信息，并设置
             User userById = usersDAO.getUserById(comment.getUserId());
-            Comment comment1 = new Comment();
-            BeanUtils.copyProperties(comment1,comment);
-            comment1.setUser(userById);
-            //获取规格说明
-            String specNameByGoodsId = goodsDetailsDAO.getSpecNameByGoodsId(comment.getId());
-            comment1.setSpecName(specNameByGoodsId);
+            UserVO userVO=new UserVO();
+            BeanUtils.copyProperties(userVO,userById);
+            commentVO.setUser(userVO);
+                //TODO 待完成：注销用户的判断，以及其对应的头像
+            //3. 获取规格说明，并设置
+            String specNameByGoodsId = goodsDetailsDAO.getSpecNameById(comment.getGoodsDetailId());//注意了不是comment.getId()
+            commentVO.setSpecName(specNameByGoodsId);
 
-            commentList.add(comment1);
-
-            commentVO.setCommentList(commentList);
-            commentVOList.add(commentVO);
+            goodCommentVO.getCommentList().add(commentVO);
         }
-        return commentVOList;
+        goodCommentVO.setRate((double) sum /commentsByGoodsId.size());
+        return goodCommentVO;
     }
 
 

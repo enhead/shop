@@ -98,13 +98,15 @@ CREATE TABLE users (
 -- 插入 admin 数据
 INSERT INTO admins (account, name, pwd) VALUES
                                             ('admin1', 'Admin One', 'password1'),
-                                            ('admin2', 'Admin Two', 'password2');
+                                            ('admin2', 'Admin Two', 'password2'),
+                                            ('2790440179','wawu','123456');
 
 -- 插入 user 数据
 INSERT INTO users (email, pwd, nickname, sex, recipient, address, phone, headimg, updatetime, createtime) VALUES
                                                                                                               ('user1@example.com', 'password1', 'User One', 1, 'John Doe', '123 Main St', '1234567890', 'http://example.com/user1.jpg', NOW(), NOW()),
                                                                                                               ('user2@example.com', 'password2', 'User Two', 2, 'Jane Smith', '456 Elm St', '0987654321', 'http://example.com/user2.jpg', NOW(), NOW()),
                                                                                                               ('user3@example.com', 'password3', 'User Three', 0, 'Alice Johnson', '789 Oak St', '5555555555', 'http://example.com/user3.jpg', NOW(), NOW());
+
 
 -- 插入 type 数据
 INSERT INTO types (name) VALUES
