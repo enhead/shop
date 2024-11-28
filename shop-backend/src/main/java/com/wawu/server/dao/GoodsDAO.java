@@ -37,6 +37,27 @@ public class GoodsDAO {
         return SQLExcutorUtil.queryList(selectSqlBuilder.getSQL(),Good.class, selectSqlBuilder.getParams());
     }
 
+    //获取商品资料
+    public List<Good> getGoodsById(Long id) throws SQLException {
+        SelectSQLBuilder sqlBuilder=new SelectSQLBuilder("goods")
+                .addDynamicCondition("id","=", id)
+                .addOrderBy("createtime","DESC");
+        return SQLExcutorUtil.queryList(sqlBuilder.getSQL(),Good.class,sqlBuilder.getParams());
+    }
+
+//    //获取商品描述
+//    public String getDescriptionById(Long id) throws SQLException {
+//        String sql="SELECT desc FROM goods WHERE id = ? LIMIT 1";
+//        return SQLExcutorUtil.queryScalar(sql,String.class,id);
+//    }
+
+    //搜索商品
+    public List<Good> searchGoods(String keyword) throws SQLException {
+        SelectSQLBuilder sqlBuilder=new SelectSQLBuilder("goods")
+                .addDynamicCondition("name","LIKE", keyword)
+                .addOrderBy("createtime","DESC");
+        return SQLExcutorUtil.queryList(sqlBuilder.getSQL(),Good.class,sqlBuilder.getParams());
+    }
 
 
     //做个测试

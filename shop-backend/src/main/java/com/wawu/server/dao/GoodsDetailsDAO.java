@@ -13,6 +13,7 @@ import java.util.List;
 @Repository
 public class GoodsDetailsDAO {
 
+
     /**
      * 动态条件查询商品详情表
      * @param goodDetailQuery
@@ -25,17 +26,22 @@ public class GoodsDetailsDAO {
         return SQLExcutorUtil.queryList(selectSqlBuilder.getSQL(),GoodDetail.class, selectSqlBuilder.getParams());
 
     }
-    /**
-     * 通过商品id获取单个商品详情(可能要废弃)
-     * @param goodId
-     * @return
-     * @throws SQLException
-     */
+
+    //查单个
     public GoodDetail getGoodDetailByGoodId(Long goodId) throws SQLException {
-        SelectSQLBuilder selectSqlBuilder =new SelectSQLBuilder("goodsDetails")
+        SelectSQLBuilder sqlBuilder=new SelectSQLBuilder("goodsDetails")
                 .addDynamicCondition("goodsId","=", goodId);
-        System.out.println(selectSqlBuilder.getSQL());
-        return SQLExcutorUtil.querySingle(selectSqlBuilder.getSQL(),GoodDetail.class, selectSqlBuilder.getParams());
+        System.out.println(sqlBuilder.getSQL());
+        return SQLExcutorUtil.querySingle(sqlBuilder.getSQL(),GoodDetail.class,sqlBuilder.getParams());
+    }
+
+
+    //获取商品资料
+    public List<GoodDetail> getGoodDetailsByGoodId(Long goodId) throws SQLException {
+        SelectSQLBuilder sqlBuilder=new SelectSQLBuilder("goodsDetails")
+                .addDynamicCondition("goodsId","=", goodId);
+        System.out.println(sqlBuilder.getSQL());
+        return SQLExcutorUtil.queryList(sqlBuilder.getSQL(),GoodDetail.class,sqlBuilder.getParams());
     }
 
     //TODO 下面这个接口还需要在细究下，就是一个商品对应多个商品详情这个怎么算？
@@ -48,6 +54,12 @@ public class GoodsDetailsDAO {
     public float getPriceByGoodsId(Long goodsId) throws SQLException {
         String sql="SELECT unitPrice FROM goodsDetails WHERE goodsId = ? LIMIT 1";
         return SQLExcutorUtil.queryScalar(sql,Float.class,goodsId);
+    }
+
+    //获取规格名称
+    public String getSpecNameByGoodsId(Long goodsId) throws SQLException {
+        String sql="SELECT specName FROM goodsDetails WHERE goodsId = ? LIMIT 1";
+        return SQLExcutorUtil.queryScalar(sql,String.class,goodsId);
     }
 
     /**

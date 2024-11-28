@@ -8,15 +8,13 @@ import com.wawu.common.exception.BaseException;
 import com.wawu.common.property.JwtProperties;
 import com.wawu.common.utils.JwtUtil;
 import com.wawu.pojo.dto.CartDTO;
-import com.wawu.pojo.entity.Good;
-import com.wawu.pojo.entity.GoodDetail;
-import com.wawu.pojo.entity.Order;
+import com.wawu.pojo.entity.*;
+import com.wawu.pojo.vo.CommentVO;
 import com.wawu.pojo.vo.GoodVO;
+import com.wawu.pojo.vo.MessageVO;
 import com.wawu.pojo.vo.OrderVO.Goods;
 import com.wawu.pojo.vo.OrderVO.OrderVO;
-import com.wawu.server.dao.GoodsDAO;
-import com.wawu.server.dao.GoodsDetailsDAO;
-import com.wawu.server.dao.OrdersDAO;
+import com.wawu.server.dao.*;
 import io.jsonwebtoken.Claims;
 import org.apache.commons.beanutils.BeanUtils;
 
@@ -33,6 +31,14 @@ public class MallService {
     GoodsDetailsDAO goodsDetailsDAO;
     @Autowired
     OrdersDAO ordersDAO;
+    @Autowired
+    MessagesDAO messagesDAO;
+    @Autowired
+    ReplyDAO relayDAO;
+    @Autowired
+    UsersDAO usersDAO;
+    @Autowired
+    CommentDAO commentDAO;
 
     /**
      * 通过商品类型获取商品列表
@@ -158,6 +164,91 @@ public class MallService {
                     .build());
         }
     }
+
+    //获取商品资料
+    public List<GoodVO> getGoodVOsById(Long id) throws SQLException, InvocationTargetException, IllegalAccessException {
+        List<Good> goods = goodsDAO.getGoodsById(id);
+        List<GoodVO> goodVOList=new ArrayList<>();
+        for(Good good:goods){
+            GoodVO goodVO=new GoodVO();
+            BeanUtils.copyProperties(goodVO,good);
+            //获取商品规格描述
+            List<GoodDetail> goodDetailByGoodId = goodsDetailsDAO.getGoodDetailsByGoodId(good.getId());
+            goodVO.setSpecs(goodDetailByGoodId);
+
+            goodVOList.add(goodVO);
+        }
+        return goodVOList;
+    }
+
+    //搜索商品
+    public List<GoodVO> searchGoodVOByKeyword(String keyword) throws SQLException, InvocationTargetException, IllegalAccessException {
+        List<Good> goods = goodsDAO.searchGoods(keyword);
+        List<GoodVO> goodVOList=new ArrayList<>();
+        for(Good good:goods){
+            GoodVO goodVO=new GoodVO();
+            BeanUtils.copyProperties(goodVO,good);
+            //获取商品单价
+            float priceByGoodsId = goodsDetailsDAO.getPriceByGoodsId(good.getId());
+            goodVO.setPrice(priceByGoodsId);
+            goodVOList.add(goodVO);
+        }
+        return goodVOList;
+    }
+
+
+
+    //获取商品信息
+    public List<MessageVO> getGoodsMsgById(Long id) throws SQLException, InvocationTargetException, IllegalAccessException {
+        List<Message> messages = messagesDAO.getGoodsById(id);
+        List<MessageVO> messageVOList=new ArrayList<>();
+        for(Message message:messages){
+            MessageVO messageVO = new MessageVO();
+            BeanUtils.copyProperties(messageVO,message);
+            //获取昵称
+            String nickNameById = usersDAO.getNickNameById(message.getId());
+            messageVO.setAsker(nickNameById);
+
+            //获取回复
+            Reply relayById = relayDAO.getRelayById(message.getId());
+            messageVO.setReply(relayById);
+
+            messageVOList.add(messageVO);
+        }
+        return messageVOList;
+    }
+
+
+    //获取评论
+    public List<CommentVO> getGoodsCommentById(Long id) throws SQLException, InvocationTargetException, IllegalAccessException {
+        List<Comment> commentsById = commentDAO.getCommentsByGoodsId(id);
+        List<CommentVO> commentVOList=new ArrayList<>();
+        for(Comment comment:commentsById){
+            CommentVO commentVO=new CommentVO();
+            BeanUtils.copyProperties(commentVO,comment);
+            //获取commentList
+            List<Comment> commentList = new ArrayList<>();
+            //获取user
+            User userById = usersDAO.getUserById(comment.getUserId());
+            Comment comment1 = new Comment();
+            BeanUtils.copyProperties(comment1,comment);
+            comment1.setUser(userById);
+            //获取规格说明
+            String specNameByGoodsId = goodsDetailsDAO.getSpecNameByGoodsId(comment.getId());
+            comment1.setSpecName(specNameByGoodsId);
+
+            commentList.add(comment1);
+
+            commentVO.setCommentList(commentList);
+            commentVOList.add(commentVO);
+        }
+        return commentVOList;
+    }
+
+
+
+
+
     public String test(){
         return "service注入成功";
     }

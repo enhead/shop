@@ -21,6 +21,20 @@ public class UsersDAO {
         return user;
     }
 
+
+    //获取nickname
+    public String getNickNameById(Long Id) throws SQLException {
+        String sql="SELECT nickname FROM users WHERE id = ? LIMIT 1";
+        return SQLExcutorUtil.queryScalar(sql,String.class,Id);
+    }
+
+    public User getUserById(Long Id) throws SQLException {
+        SelectSQLBuilder sqlBuilder=new SelectSQLBuilder("users")
+                .addDynamicCondition("id","=",Id);
+        return SQLExcutorUtil.querySingle(sqlBuilder.getSQL(), User.class, sqlBuilder.getParams());
+    }
+
+
     public static void main(String[] args) throws SQLException {
         UsersDAO usersDAO=new UsersDAO();
         User userQuery=new User();

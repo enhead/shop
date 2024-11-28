@@ -1,7 +1,5 @@
 package com.wawu.common.utils.SQLBuilder;
 
-import java.util.ArrayList;
-import java.util.List;
 import java.util.Map;
 
 public class UpdateSQLBuilder extends BaseSQLBuilder {

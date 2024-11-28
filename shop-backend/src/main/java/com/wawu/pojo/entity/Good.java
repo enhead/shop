@@ -19,4 +19,5 @@ public class Good {
     private Long typeId;        // 商品类型ID
     private String createtime;     // 商品创建时间
 
+    private String desc;
 }
