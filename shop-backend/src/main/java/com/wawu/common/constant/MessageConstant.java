@@ -6,4 +6,5 @@ public class MessageConstant {
     public static final String GOODS_DETAILS_STOCKNUM_LACK="当前规格的商品库存不足";
     public static final String ORDER_NOT_EXIST ="订单不存在";
     public static final String ORDER_COUNT_NOT_REPEAT_PURCHASE="订单不能重复购买";
+    public static final String INTERNET_ERROR="订单插入时出错";
 }

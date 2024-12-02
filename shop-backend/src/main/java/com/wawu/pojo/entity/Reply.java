@@ -13,6 +13,6 @@ public class Reply {
     private Long messageId;
     private String content;
 
-    @JsonProperty("time")
+//    @JsonProperty("time")
     private LocalDateTime createTime;
 }

@@ -20,6 +20,7 @@ public class GoodsDAO {
         SelectSQLBuilder selectSqlBuilder =new SelectSQLBuilder("goods")
                 .addDynamicCondition("typeId","=", goodQuery.getTypeId())
                 .addDynamicCondition("id","=",goodQuery.getId())
+                .addDynamicCondition("name","LIKE", goodQuery.getName())
                 .addOrderBy("createtime","DESC");
         return SQLExcutorUtil.queryList(selectSqlBuilder.getSQL(),Good.class, selectSqlBuilder.getParams());
     }
