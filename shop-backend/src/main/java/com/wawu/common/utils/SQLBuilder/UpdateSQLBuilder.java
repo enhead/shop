@@ -2,6 +2,7 @@ package com.wawu.common.utils.SQLBuilder;
 
 import java.util.Map;
 
+//TODO 待优化：加上反引号``,去避免关键字冲突
 public class UpdateSQLBuilder extends BaseSQLBuilder {
 
     private boolean hasSetClause = false;

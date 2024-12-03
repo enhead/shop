@@ -6,7 +6,7 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
-import java.math.BigDecimal;
+import java.time.LocalDateTime;
 
 @Data
 @Builder
@@ -17,7 +17,7 @@ public class Good {
     private String name;           // 商品名称
     private String img;            // 商品图片
     private Long typeId;        // 商品类型ID
-    private String createtime;     // 商品创建时间
-
+    private LocalDateTime createtime;     // 商品创建时间
+    private LocalDateTime updatetime;
     private String desc;
 }

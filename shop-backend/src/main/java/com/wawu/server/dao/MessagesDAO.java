@@ -15,14 +15,25 @@ import java.util.List;
 @Repository
 public class MessagesDAO {
 
-    public List<Message> getGoodsById(Long id) throws SQLException {
+    /**
+     * 根据商品id查询提问
+     * @param goodsId
+     * @return
+     * @throws SQLException
+     */
+    public List<Message> getByGoodsId(Long goodsId) throws SQLException {
         SelectSQLBuilder sqlBuilder=new SelectSQLBuilder("messages")
-                .addDynamicCondition("goodsId","=", id)
+                .addDynamicCondition("goodsId","=", goodsId)
                 .addOrderBy("createtime","DESC");
         return SQLExcutorUtil.queryList(sqlBuilder.getSQL(),Message.class,sqlBuilder.getParams());
     }
 
-    public void insertComment(Message message) throws SQLException {
+    /**
+     * 插入商品问答
+     * @param message
+     * @throws SQLException
+     */
+    public void insert(Message message) throws SQLException {
         String sql = "INSERT INTO messages (userId,goodsId,content,createtime) values(?,?,?,?)";
         ArrayList<Object> params = new ArrayList<>();
         params.add(message.getUserId());

@@ -8,6 +8,7 @@ import com.wawu.common.utils.SQLBuilder.UpdateSQLBuilder;
 import com.wawu.common.utils.SQLExcutorUtil;
 import com.wawu.pojo.entity.Comment;
 import com.wawu.pojo.entity.Message;
+import com.wawu.pojo.entity.Order;
 
 import java.sql.SQLException;
 import java.util.ArrayList;
@@ -31,7 +32,16 @@ public class CommentDAO {
         return SQLExcutorUtil.queryList(sqlBuilder.getSQL(),Comment.class,sqlBuilder.getParams());
     }
 
-
+    /**
+     * 根据订单id判断是否有评论
+     * @param OrderId
+     * @return
+     */
+    public boolean hasComment(Long OrderId) throws SQLException {
+        String sql="select 1 from comments where orderId=? limit 1";
+        Long has = SQLExcutorUtil.queryScalar(sql, Long.class, OrderId);
+        return has!=null;
+    }
 
 
 }

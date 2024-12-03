@@ -27,8 +27,8 @@ public class Order {
 
 
     // 订单状态常量
-    public static final int STATE_PENDING_PAYMENT = 0; // 待付款
+    public static final int STATE_PENDING_PAYMENT = 0;  // 待付款|购物车
     public static final int STATE_PENDING_SHIPMENT = 1; // 待发货
-    public static final int STATE_SHIPPED = 2; // 已发货
-    public static final int STATE_COMPLETED = 3; // 已完成
+    public static final int STATE_SHIPPED = 2;          // 已发货
+    public static final int STATE_COMPLETED = 3;        // 已完成
 }

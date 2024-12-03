@@ -2,6 +2,7 @@ package com.wawu.server.controller;
 
 import com.wawu.common.annotation.IOC.Autowired;
 import com.wawu.common.annotation.IOC.component.RestController;
+import com.wawu.common.annotation.controller.mapping.DeleteMapping;
 import com.wawu.common.annotation.controller.mapping.GetMapping;
 import com.wawu.common.annotation.controller.mapping.PostMapping;
 import com.wawu.common.annotation.controller.mapping.RequestMapping;
@@ -13,7 +14,6 @@ import com.wawu.pojo.dto.AskGoodsMsgDTO;
 import com.wawu.pojo.dto.SettleAccountsDTO;
 import com.wawu.pojo.vo.GetGoodsCommentVO.GoodCommentVO;
 import com.wawu.pojo.vo.GoodVO;
-
 import com.wawu.pojo.vo.OrderVO.OrderVO;
 import com.wawu.pojo.vo.getGoodsInfo.getGoodsInfoVO;
 import com.wawu.pojo.vo.getGoodsMsg.getGoodsMsgVO;
@@ -112,7 +112,7 @@ public class MallController {
      */
     @GetMapping("/getGoodsMsg")
     public Result<List<getGoodsMsgVO>> getGoodsMsg(@RequestParam Long id ) throws SQLException, InvocationTargetException, IllegalAccessException {
-        return Result.success(mallService.getGoodsMsgById(id));
+        return Result.success(mallService.getGoodsMsgByGoodsId(id));
     }
 
 
@@ -133,12 +133,27 @@ public class MallController {
 
 
     /**
-     * 商品评论
-     *
+     * 商品问答
+     * @param askGoodsMsgDTO
+     * @return
+     * @throws SQLException
+     * @throws InvocationTargetException
+     * @throws IllegalAccessException
      */
     @PostMapping("/askGoodsMsg")
     public Result askGoodsMsg (@RequestBody AskGoodsMsgDTO askGoodsMsgDTO) throws SQLException, InvocationTargetException, IllegalAccessException {
         mallService.askGoodsMsg(askGoodsMsgDTO);
+        return Result.success();
+    }
+
+    /**
+     * 根据订单id删除订单
+     * @param orderId
+     * @return
+     */
+    @DeleteMapping("/deleteOrder")
+    public Result deleteOrderById(@RequestParam("id") Long orderId) throws SQLException {
+        mallService.deleteOrderById(orderId);
         return Result.success();
     }
 

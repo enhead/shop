@@ -6,8 +6,7 @@ import org.apache.commons.dbutils.handlers.BeanHandler;
 import org.apache.commons.dbutils.handlers.BeanListHandler;
 import org.apache.commons.dbutils.handlers.ScalarHandler;
 
-import java.sql.Connection;
-import java.sql.SQLException;
+import java.sql.*;
 import java.util.List;
 
 /**
@@ -81,6 +80,39 @@ public class SQLExcutorUtil {
             return queryRunner.update(conn, sql, params);
         }
     }
+
+    /**
+     * (GPT生成未细看)
+     * 执行更新语句，并返回生成的键值（insert）
+     * @param sql
+     * @param params
+     * @return
+     * @throws SQLException
+     */
+    public static long updateAndGetGeneratedKey(String sql, Object... params) throws SQLException {
+        QueryRunner queryRunner = new QueryRunner();
+        try (Connection conn = getConnection()) {
+            // 执行插入语句并获取生成的主键（假设主键是自增的）
+            PreparedStatement ps = conn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS);
+            // 设置参数
+            for (int i = 0; i < params.length; i++) {
+                ps.setObject(i + 1, params[i]);
+            }
+            // 执行更新
+            int affectedRows = ps.executeUpdate();
+
+            // 获取生成的主键
+            if (affectedRows > 0) {
+                try (ResultSet generatedKeys = ps.getGeneratedKeys()) {
+                    if (generatedKeys.next()) {
+                        return generatedKeys.getLong(1); // 返回生成的主键
+                    }
+                }
+            }
+            return -1; // 没有生成主键
+        }
+    }
+
 
     // 批量操作
     public static int[] batchUpdate(String sql, Object[][] params) throws SQLException {

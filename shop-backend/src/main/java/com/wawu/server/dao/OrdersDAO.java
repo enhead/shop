@@ -75,4 +75,13 @@ public class OrdersDAO {
 
     }
 
+    /**
+     * 根据订单id删除订单
+     * @param orderId
+     */
+    public void deleteById(Long orderId) throws SQLException {
+        String sql="DELETE FROM orders WHERE id=?";
+        SQLExcutorUtil.update(sql,orderId);
+    }
+
 }
