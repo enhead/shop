@@ -1,8 +1,6 @@
 package com.wawu.pojo.vo.GetGoodsCommentVO;
 
 
-import com.fasterxml.jackson.annotation.JsonProperty;
-import com.wawu.pojo.entity.Comment;
 import lombok.Data;
 
 import java.util.List;

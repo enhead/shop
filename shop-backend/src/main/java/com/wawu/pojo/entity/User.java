@@ -22,6 +22,6 @@ public class User {
     private String recipient;
     private String address;
     private String phone;
-    private String updatetime;
-    private String createtime;
+    private LocalDateTime updatetime;
+    private LocalDateTime createtime;
 }

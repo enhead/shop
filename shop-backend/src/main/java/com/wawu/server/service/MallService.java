@@ -7,21 +7,28 @@ import com.wawu.common.constant.MessageConstant;
 import com.wawu.common.exception.BaseException;
 import com.wawu.common.property.JwtProperties;
 import com.wawu.common.utils.JwtUtil;
+import com.wawu.pojo.dto.AddOrderDTO;
+import com.wawu.pojo.dto.AskGoodsMsgDTO;
 import com.wawu.pojo.dto.CartDTO;
 import com.wawu.pojo.entity.*;
 import com.wawu.pojo.vo.GetGoodsCommentVO.CommentVO;
 import com.wawu.pojo.vo.GetGoodsCommentVO.GoodCommentVO;
 import com.wawu.pojo.vo.GetGoodsCommentVO.UserVO;
 import com.wawu.pojo.vo.GoodVO;
-import com.wawu.pojo.vo.MessageVO;
 import com.wawu.pojo.vo.OrderVO.Goods;
 import com.wawu.pojo.vo.OrderVO.OrderVO;
+import com.wawu.pojo.vo.getGoodsInfo.getGoodsInfoVO;
+import com.wawu.pojo.vo.getGoodsInfo.goodsDetailsVO;
+import com.wawu.pojo.vo.getGoodsMsg.getGoodsMsgVO;
+import com.wawu.pojo.vo.getGoodsMsg.replyVO;
+import com.wawu.pojo.vo.searchGoodVO.goodVO;
 import com.wawu.server.dao.*;
 import io.jsonwebtoken.Claims;
 import org.apache.commons.beanutils.BeanUtils;
 
 import java.lang.reflect.InvocationTargetException;
 import java.sql.SQLException;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -93,8 +100,14 @@ public class MallService {
             Good good = goodsDAO.getGoods(Good.builder()
                     .id(goodDetail.getGoodsId()).build()).get(0);//主键查询默认只有第一个
 
-            //TODO 待完成本处只有已完成的订单需要返回评论（后续再细看业务规则）
+            //DONE 待完成本处只有已完成的订单需要返回评论（后续再细看业务规则）
+            //如果是已完成订单，那就看看评价过没有
             boolean hasComment=false;
+            if(order.getState()==Order.STATE_COMPLETED){
+                if(commentDAO.hasComment(order.getId())){
+                    hasComment=true;
+                }
+            }
             //整合成返回结果
                 //这里有一些业务规则不好使用属性复制，所以这里直接暴力复制
             Goods goods=Goods.builder()
@@ -119,8 +132,47 @@ public class MallService {
         return orderVOS;
     }
 
+
+    /**
+     * 购物
+     * @param addOrderDTO
+     * @throws SQLException
+     * @throws InvocationTargetException
+     * @throws IllegalAccessException
+     */
+    public void addOrder(AddOrderDTO addOrderDTO) throws SQLException, InvocationTargetException, IllegalAccessException {
+        Claims claims = JwtUtil.parseJWT(JwtProperties.secretKey, addOrderDTO.getToken());
+        Long UserId = Long.parseLong(claims.get(JwtClaimsConstant.USER_ID).toString());
+        ordersDAO.insert(Order.builder()
+                .userId(UserId)
+                .goodsDetailId(Long.valueOf((addOrderDTO.getGoodsDetailId())))
+                .goodsNum(Math.toIntExact((addOrderDTO.getNum())))
+                .amount(addOrderDTO.getAmount())
+                .state(addOrderDTO.getState())
+                .updateTime(LocalDateTime.now())
+                .createTime(LocalDateTime.now())
+                .build());
+        if (addOrderDTO.getState() == Order.STATE_PENDING_SHIPMENT) {
+            List<GoodDetail> goodDetails = goodsDetailsDAO.getGoodDetails(GoodDetail.builder()
+                    .id(Long.valueOf(addOrderDTO.getGoodsDetailId()))
+                    .build());
+            if(goodDetails==null||goodDetails.isEmpty()){
+                throw new BaseException(MessageConstant.GOOD_DETAIL_NOT_EXIST+":"+addOrderDTO.getGoodsDetailId());
+            }
+            int stockNum = 0;
+            for (GoodDetail goodDetail : goodDetails) {
+                stockNum = goodDetail.getStockNum();
+            }
+            int newNum = (int) (stockNum - addOrderDTO.getNum());
+            goodsDetailsDAO.update(GoodDetail.builder()
+                    .id(Long.valueOf(addOrderDTO.getGoodsDetailId()))
+                    .stockNum(newNum)
+                    .build());
+        }
+    }
+
     //TODO 待完成：如何设置为事务
-    //TODO 带完成：后续改成不重复购买同一个订单的，现在是为了方便调试
+    //DONE 待完成：后续改成不重复购买同一个订单的，现在是为了方便调试
     /**
      * 购物车结算
      * （这里不改成cart，而是通过order订单中的信息）
@@ -131,14 +183,15 @@ public class MallService {
         System.out.println(cartList);
         for (CartDTO cart:cartList){
             //1. 首先先查询订单
-            Order order = ordersDAO.getOrders(Order.builder()
+            List<Order> orders = ordersDAO.getOrders(Order.builder()
                     .id(Long.parseLong(cart.getId()))
-                    .build()).get(0);//主键查询默认就是1个
-                //没有查到这个订单
-            if(order==null){
+                    .build());//主键查询默认就是1个
+            //没有查到这个订单
+            if(orders==null||orders.isEmpty()){
                 throw new BaseException(MessageConstant.ORDER_NOT_EXIST +":"+cart.getId());
             }
-                //订单不能够重复购买
+            Order order=orders.get(0);
+                //订单不能够重复购买（调试时，可以注释掉）
             if(Order.STATE_PENDING_SHIPMENT==order.getState()){
                 throw new BaseException(MessageConstant.ORDER_COUNT_NOT_REPEAT_PURCHASE+":"+cart.getId());
             }
@@ -167,28 +220,54 @@ public class MallService {
         }
     }
 
-    //获取商品资料
-    public List<GoodVO> getGoodVOsById(Long id) throws SQLException, InvocationTargetException, IllegalAccessException {
-        List<Good> goods = goodsDAO.getGoodsById(id);
-        List<GoodVO> goodVOList=new ArrayList<>();
-        for(Good good:goods){
-            GoodVO goodVO=new GoodVO();
-            BeanUtils.copyProperties(goodVO,good);
-            //获取商品规格描述
-            List<GoodDetail> goodDetailByGoodId = goodsDetailsDAO.getGoodDetailsByGoodId(good.getId());
-            goodVO.setSpecs(goodDetailByGoodId);
 
-            goodVOList.add(goodVO);
+
+    /**
+     * 获取商品详细信息
+     * @param id
+     * @return
+     * @throws SQLException
+     * @throws InvocationTargetException
+     * @throws IllegalAccessException
+     */
+    public getGoodsInfoVO getGoodsInfo(Long id) throws SQLException, InvocationTargetException, IllegalAccessException {
+        List<Good> goods = goodsDAO.getGoods(Good.builder()
+                .id(id)
+                .build());//id查询默认是一个
+        if(goods==null||goods.isEmpty()){
+            throw new BaseException(MessageConstant.GOOD_NOT_EXIST+":"+id);
         }
-        return goodVOList;
+        Good good=goods.get(0);
+        getGoodsInfoVO getGoodsInfoVO = new getGoodsInfoVO();
+        BeanUtils.copyProperties(getGoodsInfoVO,good);
+        //获取商品规格描述
+        List<GoodDetail> goodDetailByGoodId = goodsDetailsDAO.getGoodDetails(GoodDetail.builder()
+                .goodsId(good.getId())
+                .build());
+        getGoodsInfoVO.setSpecs(new ArrayList<>());
+        for(GoodDetail goodDetail:goodDetailByGoodId){
+            goodsDetailsVO goodsDetailsVO = new goodsDetailsVO();
+            BeanUtils.copyProperties(goodsDetailsVO,goodDetail);
+            getGoodsInfoVO.getSpecs().add(goodsDetailsVO);
+        }
+        return getGoodsInfoVO;
     }
 
-    //搜索商品
-    public List<GoodVO> searchGoodVOByKeyword(String keyword) throws SQLException, InvocationTargetException, IllegalAccessException {
-        List<Good> goods = goodsDAO.searchGoods(keyword);
-        List<GoodVO> goodVOList=new ArrayList<>();
+    /**
+     * 搜索商品
+     * @param keyword
+     * @return
+     * @throws SQLException
+     * @throws InvocationTargetException
+     * @throws IllegalAccessException
+     */
+    public List<goodVO> searchGoodVOByKeyword(String keyword) throws SQLException, InvocationTargetException, IllegalAccessException {
+        List<Good> goods = goodsDAO.getGoods(Good.builder()
+                .name(keyword)
+                .build());
+        List<goodVO> goodVOList=new ArrayList<>();
         for(Good good:goods){
-            GoodVO goodVO=new GoodVO();
+            goodVO goodVO=new goodVO();
             BeanUtils.copyProperties(goodVO,good);
             //获取商品单价
             float priceByGoodsId = goodsDetailsDAO.getPriceByGoodsId(good.getId());
@@ -199,23 +278,33 @@ public class MallService {
     }
 
 
-
-    //获取商品信息
-    public List<MessageVO> getGoodsMsgById(Long id) throws SQLException, InvocationTargetException, IllegalAccessException {
-        List<Message> messages = messagesDAO.getGoodsById(id);
-        List<MessageVO> messageVOList=new ArrayList<>();
+    /**
+     * 获取商品问答信息
+     * @param goodsId
+     * @return
+     * @throws SQLException
+     * @throws InvocationTargetException
+     * @throws IllegalAccessException
+     */
+    public List<getGoodsMsgVO> getGoodsMsgByGoodsId(Long goodsId) throws SQLException, InvocationTargetException, IllegalAccessException {
+        List<Message> messages = messagesDAO.getByGoodsId(goodsId);
+        List<getGoodsMsgVO> messageVOList=new ArrayList<>();
         for(Message message:messages){
-            MessageVO messageVO = new MessageVO();
-            BeanUtils.copyProperties(messageVO,message);
+            getGoodsMsgVO getGoodsMsgVO = new getGoodsMsgVO();
+            BeanUtils.copyProperties(getGoodsMsgVO,message);
+            getGoodsMsgVO.setTime(message.getCreatetime());
             //获取昵称
-            String nickNameById = usersDAO.getNickNameById(message.getId());
-            messageVO.setAsker(nickNameById);
-
+            String nickNameById = usersDAO.getNickNameById(message.getUserId());
+            getGoodsMsgVO.setAsker(nickNameById);
             //获取回复
             Reply relayById = relayDAO.getRelayById(message.getId());
-            messageVO.setReply(relayById);
-
-            messageVOList.add(messageVO);
+            replyVO replyVO = new replyVO();
+            if(relayById!=null){
+                BeanUtils.copyProperties(replyVO,relayById);
+                replyVO.setTime(message.getCreatetime());
+            }
+            getGoodsMsgVO.setReply(replyVO);
+            messageVOList.add(getGoodsMsgVO);
         }
         return messageVOList;
     }
@@ -258,11 +347,46 @@ public class MallService {
         return goodCommentVO;
     }
 
+    /**
+     * 商品问答
+     * @param askGoodsMsgDTO
+     * @throws SQLException
+     * @throws InvocationTargetException
+     * @throws IllegalAccessException
+     */
+    public void askGoodsMsg(AskGoodsMsgDTO askGoodsMsgDTO) throws SQLException, InvocationTargetException, IllegalAccessException {
+        String token = askGoodsMsgDTO.getToken();
+        Claims claims = JwtUtil.parseJWT(JwtProperties.secretKey, token);
+        Long userId = Long.parseLong(claims.get(JwtClaimsConstant.USER_ID).toString());
+        messagesDAO.insert(Message.builder()
+                .goodsId(Long.parseLong(askGoodsMsgDTO.getGoodsId()))
+                .userId(userId)
+                .content(askGoodsMsgDTO.getMsg())
+                .createtime(LocalDateTime.now())
+                .build()
+        );
+    }
+    //TODO 待完成：本处应该设置为事务
+    /**
+     * 根据订单id删除订单
+     * @param orderId
+     * @return
+     */
+    public void deleteOrderById(Long orderId) throws SQLException {
+        //1. 先通过订单id查询订单
+        List<Order> orders = ordersDAO.getOrders(Order.builder()
+                .id(orderId).build());//主键查询，默认就是一个
+        //前面写的代码可能有点问题，就是没有判断为空的情况
+        if(orders==null||orders.isEmpty()){
+            throw new BaseException(MessageConstant.ORDER_NOT_EXIST);
+        }
+        Order order=orders.get(0);//默认就是一个
+        //2. 订单为待付款时，感觉才要删
+        //          TODO 本处先跳过，现在没必要陷入业务逻辑中
+        //              本处代码逻辑跟原型系统不同
+        //              除了已完成订单和未付款订单外，其它状态的订单被删除，库存量都要加回去
 
-
-
-
-    public String test(){
-        return "service注入成功";
+        //3. 删除订单
+        ordersDAO.deleteById(orderId);
     }
 }

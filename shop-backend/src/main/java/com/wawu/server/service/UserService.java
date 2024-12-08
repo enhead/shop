@@ -23,6 +23,7 @@ import org.mindrot.jbcrypt.BCrypt;
 
 import java.lang.reflect.InvocationTargetException;
 import java.sql.SQLException;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -32,6 +33,10 @@ import java.util.Map;
 public class UserService {
     @Autowired
     private UsersDAO usersDAO;
+
+    //涉及到各种密码加密的一些东西
+    int saltRounds = 5; // 定义盐的复杂度
+    String salt = BCrypt.gensalt(saltRounds);
 
     public LoginVO login(@RequestBody LoginDTO loginDTO) throws SQLException {
         User user = usersDAO.getUser(User.builder().email(loginDTO.getAccount()).build());
@@ -54,6 +59,40 @@ public class UserService {
             throw new LoginException(MessageConstant.LOGIN_PWD_NOT_ERROR);
         }
 
+        return loginVO;
+    }
+
+    /**
+     * 注册用户
+     * @param newUser
+     * @return
+     */
+    public LoginVO signup(User newUser) throws SQLException {
+        //1. 判断是否已经被注册
+        User user = usersDAO.getUser(User.builder()
+                .email(newUser.getEmail()).build());
+        if(user!=null){
+            throw new LoginException(MessageConstant.LOGIN_EMAIL_HAD_REGISTER);
+        }
+        user = usersDAO.getUser(User.builder()
+                .nickname(newUser.getNickname()).build());
+        if(user!=null){
+            throw new LoginException(MessageConstant.LOGIN_NICKNAME_HAD_REGISTER);
+        }
+
+        //2. 插入数据
+        newUser.setCreatetime(LocalDateTime.now());
+        newUser.setUpdatetime(LocalDateTime.now());
+        newUser.setPwd(BCrypt.hashpw(newUser.getPwd(),salt));
+        newUser.setId(usersDAO.insert(newUser));
+        //3. 前端需要的返回数据
+        LoginVO loginVO=new LoginVO();
+        loginVO.setName(newUser.getNickname());
+            //JWT令牌存储内容：用户id
+        Map<String,Object> claims=new HashMap<>();//存放对应的的角色信息
+        claims.put(JwtClaimsConstant.USER_ID,newUser.getId());
+        loginVO.setToken(JwtUtil.createJWT(JwtProperties.secretKey,JwtProperties.ttl,claims));
+        System.out.println(JwtUtil.parseJWT(JwtProperties.secretKey,loginVO.getToken()));
         return loginVO;
     }
 

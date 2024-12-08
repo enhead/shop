@@ -18,9 +18,23 @@ public class UsersDAO {
      */
     public User getUser(User userQuery) throws SQLException {
         SelectSQLBuilder selectSqlBuilder =new SelectSQLBuilder("users")
-                .addDynamicCondition("email","=", userQuery.getEmail());
+                .addDynamicCondition("email","=", userQuery.getEmail())
+                .addDynamicCondition("nickname","=",userQuery.getNickname());
         User user = SQLExcutorUtil.querySingle(selectSqlBuilder.getSQL(), User.class, selectSqlBuilder.getParams());
         return user;
+    }
+
+    /**
+     * 条件查询用户(现在只是用邮箱查)
+     * @param userQuery
+     * @return
+     */
+    public List<User> getUsers(User userQuery) throws SQLException {
+        SelectSQLBuilder selectSqlBuilder =new SelectSQLBuilder("users")
+                .addDynamicCondition("email","=", userQuery.getEmail())
+                .addDynamicCondition("nickname","=",userQuery.getNickname());
+        List<User> users = SQLExcutorUtil.queryList(selectSqlBuilder.getSQL(), User.class, selectSqlBuilder.getParams());
+        return users;
     }
 
 
@@ -42,7 +56,6 @@ public class UsersDAO {
                 .addDynamicCondition("id","=",Id);
         return SQLExcutorUtil.querySingle(sqlBuilder.getSQL(), User.class, sqlBuilder.getParams());
     }
-
     public List<User> getData(User userQuery) throws SQLException{
         SelectSQLBuilder selectSqlBuilder =new SelectSQLBuilder("users")
                 .addDynamicCondition("id","=",userQuery.getId())
@@ -54,6 +67,18 @@ public class UsersDAO {
                 .addDynamicCondition("headimg","=",userQuery.getHeadimg());
         return SQLExcutorUtil.queryList(selectSqlBuilder.getSQL(), User.class, selectSqlBuilder.getParams());
     }
+    /**
+     * 插入用户信息
+     * @param user
+     * @return
+     */
+    public Long insert(User user) throws SQLException {
+        String sql="INSERT INTO `users` (`id`,`email`,`pwd`,`nickname`,`sex`,`recipient`,`address`,`phone`,`headimg`,`updatetime`,`createtime`) VALUES (DEFAULT,?,?,?,0,?,?,?,DEFAULT,?,?);";
+        return SQLExcutorUtil.updateAndGetGeneratedKey(sql,user.getEmail(),user.getPwd(),user.getNickname(),user.getRecipient(),user.getAddress(),user.getPhone(),user.getUpdatetime(),user.getCreatetime());
+
+    }
+
+
     public static void main(String[] args) throws SQLException {
         UsersDAO usersDAO=new UsersDAO();
         User userQuery=new User();

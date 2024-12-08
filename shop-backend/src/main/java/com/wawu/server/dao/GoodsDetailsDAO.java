@@ -77,7 +77,10 @@ public class GoodsDetailsDAO {
             throw new BaseException("商品详情id为空，无法继续");
         }
         UpdateSQLBuilder updateSQLBuilder=new UpdateSQLBuilder("goodsdetails")
+                .setField("specName",goodDetail.getSpecName())
                 .setField("stockNum",goodDetail.getStockNum())
+                .setField("unitPrice",goodDetail.getUnitPrice())
+                .setField("updatetime",goodDetail.getUpdateTime())
                 .addDynamicCondition("id","=",goodDetail.getId());//TODO: 待优化：这里不应该整成动态条件的
 
         //这里异常其实可以先不加的
@@ -105,5 +108,23 @@ public class GoodsDetailsDAO {
         float priceByGoodsId = goodsDetailsDAO.getPriceByGoodsId(10L);
         System.out.println(priceByGoodsId);
 
+    }
+
+
+    //TODO 待优化：插入时，使用反射跟字段对应
+    /**
+     * 插入商品详情返回主键
+     * @param goodDetail
+     * @return
+     */
+    public Long insert(GoodDetail goodDetail) throws SQLException {
+        String sql="INSERT INTO `goodsDetails` (`goodsId`,`specName`,`stockNum`,`unitPrice`,`updatetime`,`createtime`) " +
+                "VALUES (?,?,?,?,?,?)";
+        return SQLExcutorUtil.updateAndGetGeneratedKey(sql,goodDetail.getGoodsId(),goodDetail.getSpecName(),goodDetail.getStockNum(),goodDetail.getUnitPrice(),goodDetail.getUpdateTime(),goodDetail.getCreateTime());
+    }
+
+    public Integer deleteByGoodId(Long goodId) throws SQLException {
+        String sql="DELETE FROM `goodsDetails` WHERE `goodsId` = ?";
+        return SQLExcutorUtil.update(sql,goodId);
     }
 }

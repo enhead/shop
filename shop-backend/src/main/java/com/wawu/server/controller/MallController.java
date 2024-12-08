@@ -2,17 +2,22 @@ package com.wawu.server.controller;
 
 import com.wawu.common.annotation.IOC.Autowired;
 import com.wawu.common.annotation.IOC.component.RestController;
+import com.wawu.common.annotation.controller.mapping.DeleteMapping;
 import com.wawu.common.annotation.controller.mapping.GetMapping;
 import com.wawu.common.annotation.controller.mapping.PostMapping;
 import com.wawu.common.annotation.controller.mapping.RequestMapping;
 import com.wawu.common.annotation.controller.parameter.RequestBody;
 import com.wawu.common.annotation.controller.parameter.RequestParam;
 import com.wawu.common.result.Result;
+import com.wawu.pojo.dto.AddOrderDTO;
+import com.wawu.pojo.dto.AskGoodsMsgDTO;
 import com.wawu.pojo.dto.SettleAccountsDTO;
 import com.wawu.pojo.vo.GetGoodsCommentVO.GoodCommentVO;
 import com.wawu.pojo.vo.GoodVO;
-import com.wawu.pojo.vo.MessageVO;
 import com.wawu.pojo.vo.OrderVO.OrderVO;
+import com.wawu.pojo.vo.getGoodsInfo.getGoodsInfoVO;
+import com.wawu.pojo.vo.getGoodsMsg.getGoodsMsgVO;
+import com.wawu.pojo.vo.searchGoodVO.goodVO;
 import com.wawu.server.service.MallService;
 
 import java.lang.reflect.InvocationTargetException;
@@ -54,6 +59,16 @@ public class MallController {
     }
 
     /**
+     * 购物
+     */
+    @PostMapping("/addOrder")
+    public Result addOrder(@RequestBody AddOrderDTO addOrderDTO) throws SQLException, InvocationTargetException, IllegalAccessException {
+        mallService.addOrder(addOrderDTO);
+        return Result.success();
+    }
+
+
+    /**
      * 购物车结算
      * @param settleAccountsDTO
      * @return
@@ -65,23 +80,39 @@ public class MallController {
         return Result.success();
     }
 
+    /**
+     * 获取商品详细信息
+     * @param id
+     * @return
+     * @throws SQLException
+     */
     @GetMapping("/getGoodsInfo")
-    public Result<List<GoodVO>> getGoodsById(@RequestParam("id") Long id) throws SQLException, InvocationTargetException, IllegalAccessException {
+    public Result<getGoodsInfoVO> getGoodsById(@RequestParam("id") Long id) throws SQLException, InvocationTargetException, IllegalAccessException {
 
-        return Result.success(mallService.getGoodVOsById(id));
+        return Result.success(mallService.getGoodsInfo(id));
     }
 
-
+    /**
+     * 搜索商品
+     * @param keyword
+     * @return
+     * @throws SQLException
+     */
     @GetMapping("/searchGoods")
-    public Result<List<GoodVO>> searchGoodsByKeyword(@RequestParam("keyword") String keyword) throws SQLException, InvocationTargetException, IllegalAccessException {
+    public Result<List<goodVO>> searchGoodsByKeyword(@RequestParam("keyword") String keyword) throws SQLException, InvocationTargetException, IllegalAccessException {
 
         return Result.success(mallService.searchGoodVOByKeyword(keyword));
     }
 
-
+    /**
+     * 获取商品问答信息
+     * @param id
+     * @return
+     * @throws SQLException
+     */
     @GetMapping("/getGoodsMsg")
-    public Result<List<MessageVO>> getGoodsMsg(@RequestParam Long id ) throws SQLException, InvocationTargetException, IllegalAccessException {
-        return Result.success(mallService.getGoodsMsgById(id));
+    public Result<List<getGoodsMsgVO>> getGoodsMsg(@RequestParam Long id ) throws SQLException, InvocationTargetException, IllegalAccessException {
+        return Result.success(mallService.getGoodsMsgByGoodsId(id));
     }
 
 
@@ -99,6 +130,34 @@ public class MallController {
     public Result<GoodCommentVO> getGoodsComment(@RequestParam Long goodsId) throws SQLException, InvocationTargetException, IllegalAccessException {
         return Result.success(mallService.getGoodsCommentByGoodsId(goodsId));
     }
+
+
+    /**
+     * 商品问答
+     * @param askGoodsMsgDTO
+     * @return
+     * @throws SQLException
+     * @throws InvocationTargetException
+     * @throws IllegalAccessException
+     */
+    @PostMapping("/askGoodsMsg")
+    public Result askGoodsMsg (@RequestBody AskGoodsMsgDTO askGoodsMsgDTO) throws SQLException, InvocationTargetException, IllegalAccessException {
+        mallService.askGoodsMsg(askGoodsMsgDTO);
+        return Result.success();
+    }
+
+    /**
+     * 根据订单id删除订单
+     * @param orderId
+     * @return
+     */
+    @DeleteMapping("/deleteOrder")
+    public Result deleteOrderById(@RequestParam("id") Long orderId) throws SQLException {
+        mallService.deleteOrderById(orderId);
+        return Result.success();
+    }
+
+
 
 
     /*@GetMapping("/getGoodsByType")

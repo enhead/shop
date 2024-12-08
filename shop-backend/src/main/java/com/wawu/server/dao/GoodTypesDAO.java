@@ -49,4 +49,9 @@ public class GoodTypesDAO {
         List<GoodType> goodType = SQLExcutorUtil.queryList(sql, GoodType.class,"o");
         System.out.println(goodType);
     }
+
+    public int insert(String typeName) throws SQLException {
+        String sql="INSERT INTO types(name) VALUES(?)";
+        return SQLExcutorUtil.update(sql,typeName);
+    }
 }

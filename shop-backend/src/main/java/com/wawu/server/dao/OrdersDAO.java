@@ -8,6 +8,7 @@ import com.wawu.common.utils.SQLExcutorUtil;
 import com.wawu.pojo.entity.Order;
 
 import java.sql.SQLException;
+import java.util.ArrayList;
 import java.util.List;
 
 @Repository
@@ -51,4 +52,36 @@ public class OrdersDAO {
             throw new BaseException("数据库更新操作失败"+e);
         }
     }
+
+
+    /**
+     * 购物功能，创建新订单
+     */
+    public void insert(Order order) throws SQLException {
+        String sql = "insert into orders (userId,goodsDetailId,goodsNum,amount,state,updatetime,createtime) values(?,?,?,?,?,?,?)";
+        ArrayList<Object> params = new ArrayList<>();
+        params.add(order.getUserId());
+        params.add(order.getGoodsDetailId());
+        params.add(order.getGoodsNum());
+        params.add(order.getAmount());
+        params.add(order.getState());
+        params.add(order.getUpdateTime());
+        params.add(order.getCreateTime());
+
+        int rowsAffected = SQLExcutorUtil.update(sql,params.toArray());
+        if (rowsAffected == 0) {
+            throw new BaseException("插入失败");
+        }
+
+    }
+
+    /**
+     * 根据订单id删除订单
+     * @param orderId
+     */
+    public void deleteById(Long orderId) throws SQLException {
+        String sql="DELETE FROM orders WHERE id=?";
+        SQLExcutorUtil.update(sql,orderId);
+    }
+
 }
