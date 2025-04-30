@@ -7,16 +7,26 @@ import com.wawu.common.constant.JwtClaimsConstant;
 import com.wawu.common.constant.MessageConstant;
 import com.wawu.common.exception.LoginException;
 import com.wawu.common.property.JwtProperties;
+import com.wawu.common.result.Result;
 import com.wawu.common.utils.JwtUtil;
 import com.wawu.pojo.dto.LoginDTO;
+import com.wawu.pojo.entity.Order;
 import com.wawu.pojo.entity.User;
 import com.wawu.pojo.vo.LoginVO;
+import com.wawu.pojo.vo.getDataVO;
 import com.wawu.server.dao.UsersDAO;
+import io.jsonwebtoken.Claims;
+import io.jsonwebtoken.impl.JwtMap;
+import jakarta.servlet.http.HttpServletRequest;
+import org.apache.commons.beanutils.BeanUtils;
 import org.mindrot.jbcrypt.BCrypt;
 
+import java.lang.reflect.InvocationTargetException;
 import java.sql.SQLException;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 @Service
@@ -86,10 +96,24 @@ public class UserService {
         return loginVO;
     }
 
+    public List<getDataVO> getdata(HttpServletRequest request) throws SQLException, InvocationTargetException, IllegalAccessException {
+        String token = request.getHeader("token");
+        Claims claims = JwtUtil.parseJWT(JwtProperties.secretKey, token);
+        Long userId = Long.parseLong(claims.get(JwtClaimsConstant.USER_ID).toString());
+
+        List<User> dataList = usersDAO.getData(User.builder().id(userId).build());
+        List<getDataVO> userDataVOList = new ArrayList<>();
+        for(User data:dataList){
+            getDataVO dataVO=new getDataVO();
+            BeanUtils.copyProperties(dataVO,data);
+            userDataVOList.add(dataVO);
+        }
+        return userDataVOList;
+    }
 
     public static void main(String[] args) {
         //测试下bcrypt加密
-        String pwd="123456";
+        String pwd="password2";
         String dbPwd="$2a$10$SYwliJBnXvX65qfauY.MROLoKFn5VjfzrwqIgbWGAcUGEl/1K3Vde";//数据库中的密码(经过加密)
         int saltRounds = 5; // 定义盐的复杂度
         String salt = BCrypt.gensalt(saltRounds);
