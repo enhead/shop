@@ -19,13 +19,13 @@ public class SelectSQLBuilder extends BaseSQLBuilder {
     }
 
     @Override
-    public BaseSQLBuilder addInCondition(String fieldName, List<?> values) {
+    public SelectSQLBuilder addInCondition(String fieldName, List<?> values) {
         super.addInCondition(fieldName, values);
         return this;
     }
 
     @Override
-    public BaseSQLBuilder addBetweenCondition(String fieldName, Object start, Object end) {
+    public SelectSQLBuilder addBetweenCondition(String fieldName, Object start, Object end) {
         super.addBetweenCondition(fieldName, start, end);
         return this;
     }

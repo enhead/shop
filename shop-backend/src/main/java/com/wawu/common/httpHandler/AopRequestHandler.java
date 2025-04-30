@@ -20,6 +20,11 @@ import java.lang.reflect.Method;
 import java.lang.reflect.Parameter;
 import java.lang.reflect.ParameterizedType;
 import java.lang.reflect.Type;
+import java.text.SimpleDateFormat;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeParseException;
+import java.util.Date;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -357,6 +362,33 @@ public class AopRequestHandler {
 
         try {
             // 使用 ConvertUtils 转换基本类型和常见类型
+                //TODO 后续有时间添加时间类型
+                //  这个部分赶时间由GPT生成了
+            // 处理 LocalDateTime 类型
+            if (type == LocalDateTime.class) {
+                // 处理常见的日期格式，包括带时间和不带时间的日期
+                DateTimeFormatter formatter;
+
+                // 如果是带时间的格式 (例如 yyyy-MM-dd HH:mm:ss)
+                if (value.contains("T")) {
+                    formatter = DateTimeFormatter.ISO_LOCAL_DATE_TIME;
+                }
+                // 如果是日期格式 (例如 yyyy-MM-dd)，就加上默认时间
+                else if (value.matches("\\d{4}-\\d{2}-\\d{2}")) {
+                    value += "T00:00:00"; // 加上默认时间
+                    formatter = DateTimeFormatter.ISO_LOCAL_DATE_TIME;
+                } else {
+                    throw new DateTimeParseException("Invalid date time format", value, 0);
+                }
+
+                return LocalDateTime.parse(value, formatter);
+            }
+
+            // 处理 java.util.Date 类型
+            if (type == Date.class) {
+                SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss");
+                return sdf.parse(value);
+            }
             return ConvertUtils.convert(value, type);
         } catch (Exception e) {
             System.out.println("Type conversion error for value: " + value + ", target type: " + type.getName());

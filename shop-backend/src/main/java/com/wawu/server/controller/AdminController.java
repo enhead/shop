@@ -14,7 +14,9 @@ import com.wawu.pojo.dto.GoodDTO;
 import com.wawu.pojo.dto.LoginDTO;
 import com.wawu.pojo.entity.GoodDetail;
 import com.wawu.pojo.entity.GoodType;
+import com.wawu.pojo.query.OrderQuery;
 import com.wawu.pojo.vo.GetGoodsInfoByGoodsIdVO;
+import com.wawu.pojo.vo.GetOrders.GetOrderVO;
 import com.wawu.pojo.vo.GoodVO;
 import com.wawu.pojo.vo.LoginVO;
 import com.wawu.pojo.vo.UserVO;
@@ -23,6 +25,7 @@ import com.wawu.server.service.MallService;
 
 import java.lang.reflect.InvocationTargetException;
 import java.sql.SQLException;
+import java.time.LocalDateTime;
 import java.util.List;
 
 @RestController
@@ -138,6 +141,47 @@ public class AdminController {
     @PostMapping("/addSpec")
     public Result<GoodDetail> addSpec(@RequestBody GoodDetail goodDetail) throws SQLException {
         return Result.success(adminService.addGoodDetail(goodDetail));
+    }
+
+
+    //TODO 后续有时间添加解析时间类型
+    //TODO 带完善：删除商品可能会出现异常，这里需要改一下
+
+    /**
+     * 动态查询订单
+     * @param userId
+     * @param state
+     * @param minAmount
+     * @param maxAmount
+     * @param startDate
+     * @param endDate
+     * @return
+     */
+    @GetMapping("/orders")
+    public Result<List<GetOrderVO>> getOrders(
+            @RequestParam("userId") Long userId,
+            @RequestParam("state") Integer state,
+            @RequestParam("minAmount") Double minAmount,
+            @RequestParam("maxAmount") Double maxAmount,
+            @RequestParam("startDate") LocalDateTime startDate,
+            @RequestParam("endDate")  LocalDateTime endDate
+    ) throws SQLException, InvocationTargetException, IllegalAccessException {
+//        System.out.println(userId);
+//        System.out.println(state);
+//        System.out.println(minAmount);
+//        System.out.println(maxAmount);
+//        System.out.println(startDate);
+//        System.out.println(endDate);
+        return Result.success(adminService.getOrders(
+                OrderQuery.builder()
+                        .userId(userId)
+                        .state(state==null||state == -1 ?null:state)
+                        .minAmount(minAmount)
+                        .maxAmount(maxAmount)
+                        .startDate(startDate)
+                        .endDate(endDate)
+                        .build()
+        ));
     }
 
 

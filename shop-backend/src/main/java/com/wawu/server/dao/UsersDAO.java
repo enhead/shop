@@ -17,6 +17,7 @@ public class UsersDAO {
      */
     public User getUser(User userQuery) throws SQLException {
         SelectSQLBuilder selectSqlBuilder =new SelectSQLBuilder("users")
+                .addDynamicCondition("id","=",userQuery.getId())
                 .addDynamicCondition("email","=", userQuery.getEmail())
                 .addDynamicCondition("nickname","=",userQuery.getNickname());
         User user = SQLExcutorUtil.querySingle(selectSqlBuilder.getSQL(), User.class, selectSqlBuilder.getParams());

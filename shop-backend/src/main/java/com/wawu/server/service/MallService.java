@@ -11,6 +11,7 @@ import com.wawu.pojo.dto.AddOrderDTO;
 import com.wawu.pojo.dto.AskGoodsMsgDTO;
 import com.wawu.pojo.dto.CartDTO;
 import com.wawu.pojo.entity.*;
+import com.wawu.pojo.query.OrderQuery;
 import com.wawu.pojo.vo.GetGoodsCommentVO.CommentVO;
 import com.wawu.pojo.vo.GetGoodsCommentVO.GoodCommentVO;
 import com.wawu.pojo.vo.GetGoodsCommentVO.UserVO;
@@ -87,7 +88,7 @@ public class MallService {
         Claims claims = JwtUtil.parseJWT(JwtProperties.secretKey, token);
         Long userId = Long.parseLong(claims.get(JwtClaimsConstant.USER_ID).toString());
         //条件查询订单
-        Order orderQuery=Order.builder()
+        OrderQuery orderQuery=OrderQuery.builder()
                 .state(state==-1?null:state)//等于-1默认查全部
                 .userId((userId.longValue())).build();
         //查询具体的订单详情
@@ -183,7 +184,7 @@ public class MallService {
         System.out.println(cartList);
         for (CartDTO cart:cartList){
             //1. 首先先查询订单
-            List<Order> orders = ordersDAO.getOrders(Order.builder()
+            List<Order> orders = ordersDAO.getOrders(OrderQuery.builder()
                     .id(Long.parseLong(cart.getId()))
                     .build());//主键查询默认就是1个
             //没有查到这个订单
@@ -374,7 +375,7 @@ public class MallService {
      */
     public void deleteOrderById(Long orderId) throws SQLException {
         //1. 先通过订单id查询订单
-        List<Order> orders = ordersDAO.getOrders(Order.builder()
+        List<Order> orders = ordersDAO.getOrders(OrderQuery.builder()
                 .id(orderId).build());//主键查询，默认就是一个
         //前面写的代码可能有点问题，就是没有判断为空的情况
         if(orders==null||orders.isEmpty()){

@@ -6,6 +6,7 @@ import com.wawu.common.utils.SQLBuilder.SelectSQLBuilder;
 import com.wawu.common.utils.SQLBuilder.UpdateSQLBuilder;
 import com.wawu.common.utils.SQLExcutorUtil;
 import com.wawu.pojo.entity.Order;
+import com.wawu.pojo.query.OrderQuery;
 
 import java.sql.SQLException;
 import java.util.ArrayList;
@@ -18,11 +19,14 @@ public class OrdersDAO {
      * @param orderQuery
      * @return
      */
-    public List<Order> getOrders(Order orderQuery) throws SQLException {
+    public List<Order> getOrders(OrderQuery orderQuery) throws SQLException {
         SelectSQLBuilder selectSqlBuilder = new SelectSQLBuilder("orders")
                 .addDynamicCondition("id","=",orderQuery.getId())
                 .addDynamicCondition("userId", "=", orderQuery.getUserId())
-                .addDynamicCondition("state", "=", orderQuery.getState());
+                .addDynamicCondition("state", "=", orderQuery.getState())
+                .addBetweenCondition("updatetime",orderQuery.getStartDate(),orderQuery.getEndDate())
+                .addBetweenCondition("amount",orderQuery.getMinAmount(),orderQuery.getMaxAmount())
+                .addOrderBy("updatetime","DESC");
         return SQLExcutorUtil.queryList(selectSqlBuilder.getSQL(), Order.class, selectSqlBuilder.getParams());
     }
 

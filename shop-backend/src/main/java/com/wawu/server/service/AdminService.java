@@ -10,9 +10,11 @@ import com.wawu.common.utils.JwtUtil;
 import com.wawu.pojo.dto.GoodDTO;
 import com.wawu.pojo.dto.LoginDTO;
 import com.wawu.pojo.entity.*;
+import com.wawu.pojo.query.OrderQuery;
 import com.wawu.pojo.vo.GetGoodsInfoByGoodsIdVO;
+import com.wawu.pojo.vo.GetOrders.GetOrderUserVO;
+import com.wawu.pojo.vo.GetOrders.GetOrderVO;
 import com.wawu.pojo.vo.LoginVO;
-import com.wawu.pojo.vo.OrderVO.Goods;
 import com.wawu.pojo.vo.UserVO;
 import com.wawu.server.dao.*;
 import org.apache.commons.beanutils.BeanUtils;
@@ -40,6 +42,8 @@ public class AdminService {
     GoodsDAO goodsDAO;
     @Autowired
     GoodsDetailsDAO goodsDetailsDAO;
+    @Autowired
+    OrdersDAO ordersDAO;
     public List<GoodType> getGoodTypes() throws SQLException {
         return goodTypesDAO.getGoodTypes();
     }
@@ -167,5 +171,59 @@ public class AdminService {
         goodDetail.setUpdateTime(LocalDateTime.now());
         goodDetail.setId(goodsDetailsDAO.insert(goodDetail));
         return goodDetail;
+    }
+
+
+    //TODO 这里其实有很多业务需要优化但是没时间了，不管了
+    /**
+     * 条件查询订单
+     * @param orderQuery
+     * @return
+     */
+    public List<GetOrderVO> getOrders(OrderQuery orderQuery) throws SQLException, InvocationTargetException, IllegalAccessException {
+        List<GetOrderVO> getOrderVOS=new ArrayList<>();
+        for (Order order : ordersDAO.getOrders(orderQuery)) {
+            GetOrderVO getOrderVO=new GetOrderVO();
+            BeanUtils.copyProperties(getOrderVO,order);
+            getOrderVO.setTime(order.getUpdateTime());
+
+            //查询用户表
+            User user = usersDAO.getUser(User.builder()
+                    .id(order.getUserId()).build());
+            if (user==null){
+                user=new User();
+                user.setNickname("已注销用户");
+                user.setRecipient("已注销用户");
+                user.setAddress("已注销用户");
+                user.setPhone("已注销用户");
+            }
+            GetOrderUserVO getOrderUserVO=new GetOrderUserVO();
+            BeanUtils.copyProperties(getOrderUserVO,user);
+            getOrderUserVO.setName(user.getRecipient());
+            getOrderVO.setUser(getOrderUserVO);
+
+
+            //查询商品详情表获取规格
+            List<GoodDetail> goodDetails = goodsDetailsDAO.getGoodDetails(GoodDetail.builder()
+                    .id(order.getGoodsDetailId()).build());
+            GoodDetail goodDetail;
+            if(goodDetails==null||goodDetails.isEmpty()){
+                throw new BaseException(MessageConstant.GOOD_DETAIL_NOT_EXIST);
+//                goodDetail=new GoodDetail();
+//                goodDetail.setGoodsId();
+            }else{
+                goodDetail = goodDetails.get(0);
+            }
+
+            getOrderVO.setSpec(goodDetail.getSpecName());
+
+            //查询商品表获取商品名字
+            Good goodsById = goodsDAO.getGoodsById(goodDetail.getGoodsId());
+            getOrderVO.setGoods(goodsById.getName());
+
+            getOrderVOS.add(getOrderVO);
+        }
+        return getOrderVOS;
+
     }
 }

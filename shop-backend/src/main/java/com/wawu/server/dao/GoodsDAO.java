@@ -41,11 +41,11 @@ public class GoodsDAO {
     }
 
     //获取商品资料
-    public List<Good> getGoodsById(Long id) throws SQLException {
+    public Good getGoodsById(Long id) throws SQLException {
         SelectSQLBuilder sqlBuilder=new SelectSQLBuilder("goods")
                 .addDynamicCondition("id","=", id)
                 .addOrderBy("createtime","DESC");
-        return SQLExcutorUtil.queryList(sqlBuilder.getSQL(),Good.class,sqlBuilder.getParams());
+        return SQLExcutorUtil.querySingle(sqlBuilder.getSQL(),Good.class,sqlBuilder.getParams());
     }
 
 //    //获取商品描述
