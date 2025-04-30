@@ -44,7 +44,6 @@ public class GoodsDetailsDAO {
         return SQLExcutorUtil.queryList(sqlBuilder.getSQL(),GoodDetail.class,sqlBuilder.getParams());
     }
 
-    //TODO 下面这个接口还需要在细究下，就是一个商品对应多个商品详情这个怎么算？
     /**
      * 根据商品获取单价
      * @param goodsId
@@ -53,7 +52,8 @@ public class GoodsDetailsDAO {
      */
     public float getPriceByGoodsId(Long goodsId) throws SQLException {
         String sql="SELECT unitPrice FROM goodsDetails WHERE goodsId = ? LIMIT 1";
-        return SQLExcutorUtil.queryScalar(sql,Float.class,goodsId);
+        Float price = SQLExcutorUtil.queryScalar(sql,Float.class,goodsId);
+        return price != null ? price : 0.0f;
     }
 
     /**

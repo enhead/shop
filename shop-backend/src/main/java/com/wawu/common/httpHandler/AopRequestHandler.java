@@ -163,9 +163,9 @@ public class AopRequestHandler {
     public static void handleRequest(HttpServletRequest request, HttpServletResponse response) throws IOException {
         String token = request.getHeader("token");
         System.out.println("token = " + token);
-        if (token == null) {
-            throw new BaseException("认证失败，请登录");
-        }
+//        if (token == null) {
+//            throw new BaseException("认证失败，请登录");
+//        }
         String httpMethod = request.getMethod();//请求方式
         String relativePath = request.getRequestURI().substring(TomcatProperty.CONTEXT_PATH.length());//处理成类对应的请求路径
         //这里是存在上下文环境的，就是tomcat中会进行单独配置，所以最好就是把这个放在配置文件中
