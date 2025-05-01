@@ -5,6 +5,7 @@ JAVAWEB课程设计，课上限定只能使用使用servlet来实现，但是单
 这是一个基于Java Web的商城后台管理系统，提供商品管理、用户管理、订单管理等核心功能。项目采用轻量级架构设计，模仿 Spring Boot 的核心特性，实现了自己的依赖注入容器和 MVC 框架。
 
 ## 项目亮点
+
 ### 1. 自主实现 IOC 容器
 - 实现类似 Spring 的依赖注入功能
   - `@Component`、`@Service`、`@Repository`、`@Controller` 等注解支持
